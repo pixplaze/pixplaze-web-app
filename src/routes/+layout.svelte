@@ -6,12 +6,12 @@
   import {ROUTES} from '#scripts/routes.js';
   import {activeServer} from '#scripts/activeServer.svelte.js';
   import Header from '#components/layout/Header.svelte';
-  import FavoriteServerList from '#components/servers/FavoriteServerList.svelte';
   import Sidebar from '#components/layout/Sidebar.svelte';
   import Backdrop from '#ui/Backdrop.svelte';
-  import AppNotifications from '#components/layout/AppNotifications.svelte';
+  import InstallAppPopover from "#components/InstallAppPopover.svelte";
+  import UpdateAppPopover from "#components/UpdateAppPopover.svelte";
+  import ActivityBar from "#components/layout/ActivityBar.svelte";
   import '#lib/style/global.css';
-  import InstallApp from "#components/InstallAppBanner.svelte";
 
   const {children} = $props();
 
@@ -55,7 +55,6 @@
 
 <div id="layout" class={`container themed ${app.theme}`} class:fullscreen>
   <header>
-    <InstallApp/>
     <Header {onButtonAside}
             {onButtonConsole}
             {onButtonMap}
@@ -64,14 +63,10 @@
             {onButtonFavorite}
             showFavorite={auth.isAuthenticated}
     />
-    {#if auth.isAuthenticated}
-      <div class="favorite-servers-menu debug">
-        <div class="favorite-servers" class:expanded={app.isFavoritesExpanded}>
-          <FavoriteServerList expanded={app.isFavoritesExpanded}/>
-        </div>
-      </div>
-    {/if}
-    <AppNotifications/>
+    <ActivityBar>
+      <InstallAppPopover/>
+      <UpdateAppPopover/>
+    </ActivityBar>
   </header>
   <aside class:expanded={app.isAsideExpanded} class="debug">
     <div class="aside-host">
@@ -110,60 +105,25 @@
                          'footer footer';
 
     background-color: var(--color-ui-foreground);
+
+    padding-top: var(--ui-size-block); /* компенсация header */
   }
 
   /* sticky, а не fixed: header остаётся в гриде и сам занимает место — без компенсирующих padding */
   header {
-    position: sticky;
+    display: flex;
+
+    flex-direction: column;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
 
     z-index: 3;
 
     min-height: var(--ui-size-block);
-    background-color: #42A021;
+    /*background-color: #42A021;*/
     grid-area: header;
-  }
-
-  .favorite-servers-menu {
-    overflow: hidden;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    max-height: calc(10 * var(--ui-size-block));
-
-    padding: 0 0 var(--ui-size-shadow);
-    margin: 0 0 calc(-1 * var(--ui-size-shadow));
-  }
-
-  .favorite-servers {
-    /*position: fixed;*/
-    /*z-index: -1;*/
-    /*top: var(--ui-size-block);*/
-    /*bottom: auto;*/
-    width: 100%;
-    max-height: calc(10 * var(--ui-size-block));
-
-    overflow-y: auto;
-    background-color: var(--color-ui-secondary);
-    box-shadow: 0 var(--ui-size-shadow) 0 0 var(--color-ui-shadow);
-
-    will-change: transform;
-  }
-
-  .favorite-servers {
-    display: none;
-  }
-
-  .favorite-servers.expanded {
-    animation: favorite-servers-animation .2s;
-    display: block;
-  }
-
-  @keyframes favorite-servers-animation {
-    0% {opacity: 0; transform: translateY(-100%) }
-    0% {opacity: 0 }
-    100% {opacity: 100%; transform: translateY(0) }
   }
 
   /*
@@ -259,17 +219,6 @@
       padding-left: 30px;
       padding-right: 30px;
     }
-
-    .pwa-install-banner {
-      position: fixed;
-      width: auto;
-      left: 0;
-      right: 0;
-
-      top: var(--ui-size-block);
-      bottom: auto;
-      margin: 30px;
-    }
   }
 
   @media screen and (max-width: 440px) {
@@ -280,35 +229,15 @@
       grid-template-areas: 'main'
                            'footer'
                            'header';
+      padding-top: 0; /* компенсация header */
+      padding-bottom: var(--ui-size-block);
     }
 
     header {
       top: auto;
       bottom: 0;
-    }
 
-    .favorite-servers-menu {
-      top: auto;
-      bottom: 100%;
-
-      padding: var(--ui-size-shadow) 0 0;
-      margin: calc(-1 * var(--ui-size-shadow)) 0 0;
-    }
-
-    .favorite-servers {
-      box-shadow: 0 calc(-1 *var(--ui-size-shadow)) 0 0 var(--color-ui-shadow);
-    }
-
-    @keyframes favorite-servers-animation {
-      0% {opacity: 0; transform: translateY(100%) }
-      0% {opacity: 0 }
-      100% {opacity: 100%; transform: translateY(0) }
-    }
-
-    :global(.pwa-install-banner) {
-      top: auto;
-      bottom: var(--ui-size-block);
-      margin: 10px;
+      flex-direction: column-reverse;
     }
 
     aside {
@@ -316,7 +245,6 @@
       top: 0;
       bottom: var(--ui-size-block);
       left: 0;
-      z-index: 3;
 
       width: 0;
     }
@@ -338,7 +266,6 @@
       section {
         padding-left: 10px;
         padding-right: 10px;
-        /*width: 100%;*/
       }
     }
   }

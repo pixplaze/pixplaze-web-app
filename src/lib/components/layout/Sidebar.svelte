@@ -7,7 +7,6 @@
   import ItemList from "#ui/lists/ItemList.svelte";
   import ItemListRow from "#ui/lists/ItemListRow.svelte";
   import AppVersion from "#components/layout/AppVersion.svelte";
-  import UpdateApp from "#components/UpdateApp.svelte";
 
   // Реальный функционал — он уже реализован в сервисах.
   const onButtonTheme = () => app.toggleTheme();
@@ -56,7 +55,6 @@
 
   <AppVersion/>
 
-  <UpdateApp/>
   <Button classes="sidebar-button sidebar-button--danger"
           onclick={onButtonSignOut}
   >выйти<Icon icon="sign-out"/></Button>

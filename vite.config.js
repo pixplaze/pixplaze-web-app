@@ -21,7 +21,7 @@ const appVersion = {
   buildTime: new Date().toISOString()
 };
 
-const isPWAEnabled = true || process.env.NODE_ENV === 'production';
+const isPWAEnabled = process.env.NODE_ENV === 'production';
 
 export default defineConfig({
   server: { host: true } /* Making dev application accessible in LAN */,

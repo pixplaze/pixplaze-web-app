@@ -1,7 +1,6 @@
 import {browser} from '$app/env';
 import {auth} from "#scripts/auth.svelte.js";
 import {navigation} from "#scripts/navigation.js";
-import {pwa} from "#scripts/pwa.svelte.js";
 
 const THEME_STORAGE_KEY = 'currentTheme';
 const IS_ASIDE_EXPANDED_STORAGE_KEY = 'isAsideExpanded';
@@ -26,11 +25,14 @@ class App {
   }
 
   get isMobileLayout() {
-    return window.innerWidth <= 440;
+    return browser && window.innerWidth <= 440;
   }
 
   get isInstalled() {
-    return pwa.isInstalled;
+    return browser && (
+        window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches
+    );
   }
 
   get isAppleMobile() {
@@ -75,7 +77,7 @@ class App {
   }
 
   async singOut() {
-    auth.signOut().then(async r => await navigation.goToAuth('sign-in'));
+    auth.signOut().then(async _ => await navigation.goToAuth('sign-in'));
   }
 }
 

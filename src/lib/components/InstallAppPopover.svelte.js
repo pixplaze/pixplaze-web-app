@@ -1,9 +1,10 @@
 import {browser} from "$app/env";
+import {app} from "#scripts/app.svelte.js";
 
 const SHOW_SUGGESTION_AGAIN_KEY = 'pwa.showInstallSuggestionAgain';
 const SHOW_SUGGESTION_TIMEOUT = 5000;
 
-class PWA {
+export class InstallAppPopover {
   #showInstallSuggestionEvent = $state(null);
   #showInstallSuggestion = $state(false);
   #showInstallSuggestionAgain = $state(false);
@@ -27,14 +28,8 @@ class PWA {
     });
   }
 
-  get isInstalled() {
-    return browser &&
-        (window.navigator.standalone === true ||
-        window.matchMedia('(display-mode: standalone)').matches);
-  }
-
   get showInstallSuggestion() {
-    return !this.isInstalled && this.#showInstallSuggestionAgain && this.#showInstallSuggestion;
+    return !app.isInstalled && this.#showInstallSuggestionAgain && this.#showInstallSuggestion;
   }
 
   handleBeforeInstallPrompt = (e) => {
@@ -83,4 +78,6 @@ function readShowInstallSuggestionAgain() {
   }
 }
 
-export const pwa = new PWA();
+// Created as singleton, because it needs to be registered before the component is mounted.
+// The browser might have dispatched installation event before page had fully loaded
+export default new InstallAppPopover();
