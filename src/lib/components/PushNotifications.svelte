@@ -2,6 +2,7 @@
   import {onMount} from 'svelte';
   import {disablePushNotifications, enablePushNotifications, getPushUiState} from '#scripts/push.pwa.js';
   import Delimiter from "#ui/Delimiter.svelte";
+  import Button from "#ui/buttons/Button.svelte";
 
   let state = $state({ kind: 'checking' });
   let busy = $state(false);
@@ -70,18 +71,19 @@
   {:else if state.kind === 'subscribed'}
     <p>В этом браузере уже есть push-подписка. Можно повторно синхронизировать её с аккаунтом.</p>
     <div class="actions">
-      <button type="button" onclick={enable} disabled={busy}>
+      <Button onclick={enable} disabled={busy}>
         {busy ? 'Подождите…' : 'Синхронизировать подписку'}
-      </button>
-      <button type="button" onclick={disable} disabled={busy}>
+      </Button>
+      <Button onclick={disable} disabled={busy}>
         Отключить
-      </button>
+      </Button>
     </div>
   {:else}
     <p>Разрешите уведомления, чтобы получать важные события, даже когда приложение закрыто.</p>
-    <button type="button" onclick={enable} disabled={busy}>
-      {busy ? 'Подождите…' : 'Включить уведомления'}
-    </button>
+    <Button title="Включить уведомления"
+            onclick={() => enable()}
+            disabled={busy}
+    >{busy ? 'Подождите…' : 'Включить уведомления'}</Button>
   {/if}
 
   {#if message}
@@ -104,20 +106,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-  }
-
-  button {
-    min-height: 2.5rem;
-    padding: 0.5rem 0.9rem;
-    border: 1px solid currentColor;
-    border-radius: 0.5rem;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: wait;
-    opacity: 0.6;
   }
 
   .error {
