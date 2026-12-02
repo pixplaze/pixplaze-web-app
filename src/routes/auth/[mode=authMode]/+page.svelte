@@ -19,14 +19,12 @@
 
   const showSignIn = $derived(mode === 'sign-in');
   const showSignUp = $derived(mode === 'sign-up');
-
-  onMount(() => {
+  $effect(() => {
     if (auth.isAuthenticated && userCode) {
       navigation.goTo(`${ROUTES.profile}${page.url.search}`);
+      return;
     }
-  })
 
-  $effect(() => {
     const newUrl = new URL(page.url);
     newUrl.pathname = ROUTES.auth(mode);
     goto(newUrl, {
