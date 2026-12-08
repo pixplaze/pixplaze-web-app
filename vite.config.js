@@ -1,6 +1,6 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -21,43 +21,46 @@ const appVersion = {
   buildTime: new Date().toISOString()
 };
 
-const isPWAEnabled = process.env.NODE_ENV === 'production';
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const isPWAEnabled = env.PWA_ENABLED === 'true' || process.env.NODE_ENV === 'production';
 
-export default defineConfig({
-  server: { host: true } /* Making dev application accessible in LAN */,
-  define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [
-    {
-      name: 'generate-sprite',
-      buildStart() {
-        console.log('Generating SVG sprite...');
-        execSync('node scripts/generate-sprite.js', {stdio: 'inherit'});
+  return {
+    server: {host: true} /* Making dev application accessible in LAN */,
+    define: {__APP_VERSION__: JSON.stringify(appVersion)},
+    plugins: [
+      {
+        name: 'generate-sprite',
+        buildStart() {
+          console.log('Generating SVG sprite...');
+          execSync('node scripts/generate-sprite.js', {stdio: 'inherit'});
+        },
+        configureServer(server) {
+          // автогенерация при изменении SVG в dev
+          server.watcher.on('change', (file) => {
+            if (file.endsWith('.svg') && !file.endsWith('sprite.svg')) {
+              console.log('Regenerating sprite...');
+              execSync('node scripts/generate-sprite.js', {stdio: 'inherit'});
+            }
+          });
+        }
       },
-      configureServer(server) {
-        // автогенерация при изменении SVG в dev
-        server.watcher.on('change', (file) => {
-          if (file.endsWith('.svg') && !file.endsWith('sprite.svg')) {
-            console.log('Regenerating sprite...');
-            execSync('node scripts/generate-sprite.js', {stdio: 'inherit'});
-          }
-        });
-      }
-    },
 
-    {
-      name: 'detect-pwa',
-      buildStart() {
-        console.log('PWA status: ' + (isPWAEnabled ? 'enabled, using serviceWorker...' : 'disabled...'))
-      }
-    },
-    sveltekit({
-      adapter: adapter(),
-      paths: {
-        relative: false
+      {
+        name: 'detect-pwa',
+        buildStart() {
+          console.log('PWA status: ' + (isPWAEnabled ? 'enabled, using serviceWorker...' : 'disabled...'))
+        }
       },
-      serviceWorker: {
-        register: isPWAEnabled
-      }
-    })
-  ]
+      sveltekit({
+        adapter: adapter(),
+        paths: {
+          relative: false
+        },
+        serviceWorker: {
+          register: isPWAEnabled
+        }
+      })
+    ]
+  }
 });

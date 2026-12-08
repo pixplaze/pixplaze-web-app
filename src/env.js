@@ -13,15 +13,12 @@ export const variables = defineEnvVars({
 	PIXPLAZE_WEB_API_URL: {
 		static: false,
 		public: true,
-		schema: (input) => required(input, 'PIXPLAZE_WEB_API_URL')
+		schema: (value) => required(value, 'PIXPLAZE_WEB_API_URL')
 	},
-	PUBLIC_WEB_PUSH_ENABLED: {
+	PWA_ENABLED: {
+		static: true,
 		public: true,
-		schema: (value) => (value?.trim().toLowerCase() === 'true' ? 'true' : 'false')
-	},
-	PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: {
-		public: true,
-		schema: (value) => value?.trim() ?? ''
+		schema: (value) => (value?.trim().toLowerCase() === 'true')
 	},
 	PUBLIC_WEB_PUSH_SUBSCRIPTIONS_PATH: {
 		public: true,

@@ -1,9 +1,9 @@
-import {PIXPLAZE_WEB_API_URL, PUBLIC_WEB_PUSH_ENABLED, PUBLIC_WEB_PUSH_SUBSCRIPTIONS_PATH} from '$app/env/public';
+import {PIXPLAZE_WEB_API_URL, PWA_ENABLED, PUBLIC_WEB_PUSH_SUBSCRIPTIONS_PATH} from '$app/env/public';
 import {app} from "#scripts/app.svelte.js";
 import {notificationsApi} from "#api/notifications.api.js";
 import {randomUUID} from "#util/id.util.js";
 
-const pushEnabled = true || PUBLIC_WEB_PUSH_ENABLED === 'true';
+const isPushAvailable = PWA_ENABLED;
 const subscriptionsPath = PUBLIC_WEB_PUSH_SUBSCRIPTIONS_PATH;
 const DEVICE_ID_KEY = 'app.deviceId';
 
@@ -13,11 +13,6 @@ function isBrowserPushSupported() {
         'serviceWorker' in navigator &&
         'PushManager' in window &&
         'Notification' in window);
-}
-function assertPushConfigured() {
-    if (!pushEnabled) {
-        throw new Error('Web Push пока отключён в конфигурации приложения.');
-    }
 }
 
 function base64UrlToArrayBuffer(base64Url) {
@@ -45,7 +40,7 @@ async function sendSubscriptionRequest(method, body)    {
 }
 
 export async function getPushUiState() {
-    if (!pushEnabled)
+    if (!isPushAvailable)
         return { kind: 'disabled' };
     // if (!vapidPublicKey) {
     //     return { kind: 'misconfigured', reason: 'Не задан публичный VAPID-ключ.' };
@@ -80,29 +75,37 @@ export async function getPushUiState() {
 }
 /** Call this only from a deliberate user action, such as clicking a button. */
 export async function enablePushNotifications() {
-    assertPushConfigured();
-    console.log('ASSSS!!!');
+    if (!isPushAvailable) {
+        throw new Error('Web Push пока отключён в конфигурации приложения.');
+    }
+    console.log('A');
     if (typeof window === 'undefined' || !isBrowserPushSupported()) {
         throw new Error('Push API недоступен в этом браузере или контексте.');
     }
+    console.log('B');
     if (app.isAppleMobile && !app.isInstalled) {
         throw new Error('На iPhone/iPad сначала добавьте приложение на экран «Домой» и откройте его оттуда.');
     }
+    console.log('C');
     if (Notification.permission === 'denied') {
         throw new Error('Уведомления запрещены в настройках браузера или устройства.');
     }
+    console.log('D');
     // Keep this call directly inside the click flow. Do not request permission
     // automatically on page load or after an unrelated asynchronous operation.
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
         throw new Error('Разрешение на уведомления не предоставлено.');
     }
-
+    console.log('E');
     const vapidPublicKey = await notificationsApi.getPublicVapidKey();
+    console.log('F');
 
     const registration = await navigator.serviceWorker.ready;
+    console.log('F:', registration);
     let subscription = await registration.pushManager.getSubscription();
     const createdHere = subscription === null;
+    console.log('I');
     console.log(vapidPublicKey);
     console.log(base64UrlToArrayBuffer(vapidPublicKey));
     if (!subscription) {
@@ -134,7 +137,9 @@ export async function enablePushNotifications() {
 }
 /** The backend is notified first; keep the local subscription if that fails. */
 export async function disablePushNotifications() {
-    assertPushConfigured();
+    if (!isPushAvailable) {
+        throw new Error('Web Push пока отключён в конфигурации приложения.');
+    }
     if (typeof window === 'undefined' || !('serviceWorker' in navigator))
         return;
     const registration = await navigator.serviceWorker.getRegistration();
