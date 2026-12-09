@@ -1,153 +1,210 @@
-import {PIXPLAZE_WEB_API_URL, PWA_ENABLED, PUBLIC_WEB_PUSH_SUBSCRIPTIONS_PATH} from '$app/env/public';
-import {app} from "#scripts/app.svelte.js";
-import {notificationsApi} from "#api/notifications.api.js";
-import {randomUUID} from "#util/id.util.js";
 
-const isPushAvailable = PWA_ENABLED;
-const subscriptionsPath = PUBLIC_WEB_PUSH_SUBSCRIPTIONS_PATH;
+import {PWA_ENABLED} from '$app/env/public';
+import {app} from '#scripts/app.svelte.js';
+import {notificationsApi} from '#api/notifications.api.js';
+
 const DEVICE_ID_KEY = 'app.deviceId';
 
-function isBrowserPushSupported() {
-    return (typeof window !== 'undefined' &&
+// Публичный enum состояний интерфейса.
+export const PushUiStateKind = Object.freeze({
+    DISABLED: 'disabled',
+    CHECKING: 'checking',
+    MISCONFIGURED: 'misconfigured',
+    UNSUPPORTED: 'unsupported',
+    INSTALL_REQUIRED: 'install-required',
+    PERMISSION_DENIED: 'permission-denied',
+    NOT_SUBSCRIBED: 'not-subscribed',
+    SUBSCRIBED: 'subscribed'
+});
+
+export function isPushAvailable() {
+    return PWA_ENABLED &&
+        typeof window !== 'undefined' &&
         window.isSecureContext &&
         'serviceWorker' in navigator &&
         'PushManager' in window &&
-        'Notification' in window);
+        'Notification' in window &&
+        (!app.isAppleMobile || app.isInstalled);
 }
 
 function base64UrlToArrayBuffer(base64Url) {
     const padding = '='.repeat((4 - (base64Url.length % 4)) % 4);
     const base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/');
     const raw = window.atob(base64);
-    const bytes = Uint8Array.from(raw, (character) => character.charCodeAt(0));
+    const bytes = Uint8Array.from(raw, character => character.charCodeAt(0));
     return bytes.buffer;
-}
-function getSubscriptionsUrl() {
-    const apiOrigin = PIXPLAZE_WEB_API_URL || window.location.origin;
-    return new URL(subscriptionsPath, `${apiOrigin.replace(/\/+$/, '')}/`).toString();
-}
-async function sendSubscriptionRequest(method, body)    {
-    const response = await fetch(getSubscriptionsUrl(), {
-        method,
-        credentials: 'include',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    });
-    if (!response.ok) {
-        throw new Error(`Backend не сохранил push-подписку (HTTP ${response.status}).`);
-    }
 }
 
 export async function getPushUiState() {
-    if (!isPushAvailable)
-        return { kind: 'disabled' };
-    // if (!vapidPublicKey) {
-    //     return { kind: 'misconfigured', reason: 'Не задан публичный VAPID-ключ.' };
-    // }
+    const {DISABLED, CHECKING, UNSUPPORTED, INSTALL_REQUIRED,
+        PERMISSION_DENIED, NOT_SUBSCRIBED, SUBSCRIBED} = PushUiStateKind;
+
+    if (!isPushAvailable())
+        return {kind: DISABLED};
+
     if (typeof window === 'undefined')
-        return { kind: 'checking' };
+        return {kind: CHECKING};
+
     if (!window.isSecureContext) {
-        return { kind: 'unsupported', reason: 'Для Push API требуется HTTPS (или localhost при разработке).' };
+        return {
+            kind: UNSUPPORTED,
+            reason: 'Для Push API требуется HTTPS (или localhost при разработке).'
+        };
     }
+
     if (app.isAppleMobile && !app.isInstalled) {
         return {
-            kind: 'install-required',
+            kind: INSTALL_REQUIRED,
             reason: 'На iPhone/iPad сначала добавьте сайт на экран «Домой», затем откройте его с иконки.'
         };
     }
-    if (!isBrowserPushSupported()) {
-        return { kind: 'unsupported', reason: 'Этот браузер не поддерживает необходимые Push API.' };
+
+    if (!isPushAvailable()) {
+        return {
+            kind: UNSUPPORTED,
+            reason: 'Push API недоступен в этом браузере или контексте.'
+        };
     }
+
     if (Notification.permission === 'denied')
-        return { kind: 'permission-denied' };
+        return {kind: PERMISSION_DENIED};
+
     try {
         const registration = await navigator.serviceWorker.getRegistration();
         const subscription = await registration?.pushManager.getSubscription();
-        return subscription ? { kind: 'subscribed' } : { kind: 'not-subscribed' };
-    }
-    catch {
+
+        return subscription ?
+            {kind: SUBSCRIBED} :
+            {kind: NOT_SUBSCRIBED};
+    } catch {
         return {
-            kind: 'unsupported',
+            kind: UNSUPPORTED,
             reason: 'Не удалось получить регистрацию Service Worker. Перезагрузите страницу и попробуйте снова.'
         };
     }
 }
-/** Call this only from a deliberate user action, such as clicking a button. */
-export async function enablePushNotifications() {
-    if (!isPushAvailable) {
-        throw new Error('Web Push пока отключён в конфигурации приложения.');
-    }
-    console.log('A');
-    if (typeof window === 'undefined' || !isBrowserPushSupported()) {
-        throw new Error('Push API недоступен в этом браузере или контексте.');
-    }
-    console.log('B');
-    if (app.isAppleMobile && !app.isInstalled) {
-        throw new Error('На iPhone/iPad сначала добавьте приложение на экран «Домой» и откройте его оттуда.');
-    }
-    console.log('C');
-    if (Notification.permission === 'denied') {
+
+export async function requestPushPermission() {
+    if (typeof window === 'undefined' || !('Notification' in window))
+        throw new Error('Notification API недоступен.');
+
+    if (Notification.permission === 'denied')
         throw new Error('Уведомления запрещены в настройках браузера или устройства.');
-    }
-    console.log('D');
-    // Keep this call directly inside the click flow. Do not request permission
-    // automatically on page load or after an unrelated asynchronous operation.
+
+    if (isPushPermitted())
+        return true;
+
     const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
+
+    if (permission !== 'granted')
         throw new Error('Разрешение на уведомления не предоставлено.');
-    }
-    console.log('E');
-    const vapidPublicKey = await notificationsApi.getPublicVapidKey();
-    console.log('F');
+
+    return true;
+}
+
+export function isPushPermitted() {
+    return typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted';
+}
+
+/** Вызывать только в результате действия пользователя. */
+
+
+/** Ручное включение Web Push. */
+export async function enablePushNotifications() {
+    if (!isPushAvailable())
+        throw new Error('Web Push пока отключён в конфигурации приложения.');
+
+    if (typeof window === 'undefined' || !isPushAvailable())
+        throw new Error('Push API недоступен в этом браузере или контексте.');
+
+    if (app.isAppleMobile && !app.isInstalled)
+        throw new Error('На iPhone/iPad сначала добавьте приложение на экран «Домой» и откройте его оттуда.');
+
+    await requestPushPermission();
+
+    return synchronizePushNotifications();
+}
+
+/** Автоматическая синхронизация существующей подписки. */
+export async function synchronizePushNotifications() {
+    if (!isPushAvailable || !isPushPermitted())
+        return null;
+
+    if (!isPushAvailable())
+        throw new Error('Push API недоступен в этом браузере или контексте.');
+
+    if (app.isAppleMobile && !app.isInstalled)
+        return null;
 
     const registration = await navigator.serviceWorker.ready;
-    console.log('F:', registration);
     let subscription = await registration.pushManager.getSubscription();
-    const createdHere = subscription === null;
-    console.log('I');
-    console.log(vapidPublicKey);
-    console.log(base64UrlToArrayBuffer(vapidPublicKey));
+
+    // Если подписки нет, создаём новую.
     if (!subscription) {
+        const vapidPublicKey = await notificationsApi.getPublicVapidKey();
+
         subscription = await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: base64UrlToArrayBuffer(vapidPublicKey)
         });
     }
+
+    const json = subscription.toJSON();
+
+    if (!json.keys?.p256dh || !json.keys?.auth)
+        throw new Error('Браузер вернул некорректную Push-подписку.');
+
+    let deviceId = null;
+
     try {
-        // Contract for the future Spring Boot API: POST the PushSubscription JSON.
-        // The backend must associate it with the currently authenticated user.
-        // const deviceId = randomUUID();
-        const deviceId = localStorage.getItem(DEVICE_ID_KEY) || randomUUID();
-        localStorage.setItem(DEVICE_ID_KEY, deviceId);
-        await notificationsApi.subscribe({
-            deviceId: deviceId,
-            subscription: subscription.toJSON()
-        });
+        deviceId = localStorage.getItem(DEVICE_ID_KEY);
+    } catch {
+        // Локальное хранилище недоступно.
     }
-    catch (error) {
-        // Do not leave a newly-created browser subscription that the backend never
-        // learned about. Existing subscriptions are preserved so the user can retry.
-        if (createdHere) {
-            await subscription.unsubscribe();
-            localStorage.removeItem(DEVICE_ID_KEY);
+
+    const actualSubscription = await notificationsApi.subscribe({
+        deviceId,
+        endpoint: subscription.endpoint,
+        keys: {
+            p256dh: json.keys.p256dh,
+            auth: json.keys.auth
         }
-        throw error;
+    });
+
+    if (!actualSubscription?.deviceId)
+        throw new Error('Бэкенд не вернул актуальный deviceId.');
+
+    try {
+        localStorage.setItem(DEVICE_ID_KEY, actualSubscription.deviceId);
+    } catch {
+        // При следующей синхронизации deviceId восстановится по endpoint.
     }
+
+    return actualSubscription;
 }
-/** The backend is notified first; keep the local subscription if that fails. */
+
+/**
+ * Отключает подписку на бэкенде и в браузере.
+ */
 export async function disablePushNotifications() {
-    if (!isPushAvailable) {
+    if (!isPushAvailable())
         throw new Error('Web Push пока отключён в конфигурации приложения.');
-    }
+
     if (typeof window === 'undefined' || !('serviceWorker' in navigator))
         return;
+
     const registration = await navigator.serviceWorker.getRegistration();
     const subscription = await registration?.pushManager.getSubscription();
+
     if (!subscription)
         return;
-    // await sendSubscriptionRequest('DELETE', { endpoint: subscription.endpoint });
+
     const deviceId = localStorage.getItem(DEVICE_ID_KEY);
+
     await notificationsApi.unsubscribe(deviceId);
     await subscription.unsubscribe();
+
+    localStorage.removeItem(DEVICE_ID_KEY);
 }

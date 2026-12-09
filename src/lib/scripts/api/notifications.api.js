@@ -7,7 +7,7 @@ export const notificationsApi = {
 
   async subscribe(subscription){
       const body = JSON.stringify(subscription);
-      return await api.put('/notifications/subscriptions', {body})
+      return await api.post('/notifications/subscriptions', {body})
   },
 
   async unsubscribe(deviceId){

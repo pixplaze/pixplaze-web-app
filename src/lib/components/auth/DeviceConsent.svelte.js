@@ -1,5 +1,25 @@
 import {auth} from '#scripts/auth.svelte.js';
 import {GRANT_LINKED_TO_ANOTHER_PROFILE, oauthApi} from '#api/oauth.api.js';
+import {notifications} from '#scripts/notifications.svelte.js';
+import {source} from '#util/authority.util.js';
+import {plain} from '#util/minecraft.util.js';
+import {yesNo} from '#util/lang.util.js';
+
+const deviceOf = (code) => {
+  if (!code) return 'Unknown';
+
+  const src = source.of(code);
+
+  if (src === source.MINECRAFT_AUTHORIZED_DEVICE) {
+    return 'Minecraft';
+  }
+
+  if (src === source.APPLICATION_AUTHORIZED_DEVICE) {
+    return 'Pixplaze Application';
+  }
+
+  return 'Unknown';
+}
 
 /**
  * Device-Consent-Flow (DCF) — подтверждающая сторона device-flow (RFC 8628, §5.3–5.4):
@@ -8,15 +28,41 @@ import {GRANT_LINKED_TO_ANOTHER_PROFILE, oauthApi} from '#api/oauth.api.js';
  */
 export class DeviceConsentFlow {
   info = $state(null);     // DeviceAuthorizationInfo — что подтверждаем (панель согласия)
-  busy = $state(false);    // запрос в полёте (загрузка info / отправка решения)
+  loading = $state(false);    // запрос в полёте (загрузка this.info / отправка решения)
   done = $state(null);     // 'approved' | 'denied' | null — итог
   failed = $state(false);  // ошибка последнего действия
   linkedToAnotherProfile = $state(false); // игрок привязан к другому профилю — подтвердить нельзя
-
+  
   #userCode;
+  
+  #details = $derived(this.info?.details ?? {});
+  #rows = $derived([
+    ['Игрок',this.#details.username],
+    ['Сервер',this.#details.name ?? this.#details.server],
+    // IP, с которого пришёл запрос: если он не ваш — запрос прислал чужой сервер
+    ['IP запроса',this.#details.requesterIp],
+    ['Хост',this.#details.host],
+    ['Владелец',this.#details.owner],
+    ['MOTD', plain(this.#details.motd)],
+    ['Ядро',this.#details.core],
+    ['Лицензия', yesNo(this.#details.isLicense)],
+    ['Игроки',this.#details.players],
+    ['Операторы',this.#details.operators?.length ? this.#details.operators.join(', ') : undefined],
+    ['UUID',this.#details.uuid],
+    ['IP игрока',this.#details.ipAddress],
+    ['Оператор', yesNo(this.#details.isOperator)],
+    ['Зоны', this.info?.targets?.length ? this.info.targets.join(', ') : undefined],
+    ['Права', this.info?.permissions?.length ? this.info.permissions.join(', ') : undefined],
+    ['Источник', deviceOf(this.info?.source)]
+  ].filter(([, value]) => {
+    console.log(value);
+    return value !== undefined && value !== null && value !== '';
+  }));
 
   constructor(userCode) {
     this.#userCode = userCode;
+    // this.info = mockDetails('player');
+    // console.log('details:', this.details);
   }
 
   /** Загрузить, что подтверждаем. No-op без кода/без авторизации или если уже загружено. */
@@ -25,7 +71,7 @@ export class DeviceConsentFlow {
       return;
     }
 
-    this.busy = true;
+    this.loading = true;
     this.failed = false;
     try {
       // USER можно было бы аппрувить автоматически — сейчас всегда показываем панель.
@@ -34,23 +80,68 @@ export class DeviceConsentFlow {
       this.failed = true;
       console.error('Device-flow resolve failed:', error);
     } finally {
-      this.busy = false;
+      this.loading = false;
     }
+  }
+  
+  async allow() {
+    await this.decide(true);
+  }
+  
+  async deny() {
+    await this.decide(false);
+  }
+
+  get details() {
+    return this.#details;
+  }
+
+  get rows() {
+    return this.#rows;
+  }
+
+  get isDecided() {
+    return this.done !== null;
   }
 
   /** Решение пользователя из панели согласия: ALLOW/DENY. */
   async decide(allow) {
-    this.busy = true;
+    this.loading = true;
     this.failed = false;
+    notifications.info('Отправляем решение...');
     try {
       await oauthApi.grantDecision(allow ? 'ALLOW' : 'DENY', this.#userCode);
       this.done = allow ? 'approved' : 'denied';
+      
+      if (!allow) {
+        notifications.warning('Доступ запрещён.');
+        return;
+      }
+
+      if (this.info?.type === 'MINECRAFT_PLAYER') {
+        notifications.info('Игрок авторизован — вернитесь в игру.');
+        return;
+      }
+      
+      if (this.info?.type === 'MINECRAFT_SERVER') {
+        notifications.info('Сервер авторизован — вернитесь в игру.');
+        return;
+      }
+      
+      notifications.info('Устройство авторизовано — вернитесь к устройству.');
     } catch (error) {
-      this.linkedToAnotherProfile = error.message === GRANT_LINKED_TO_ANOTHER_PROFILE;
       this.failed = true;
-      console.error('Device-flow decision failed:', error);
+      
+      if (error.message === GRANT_LINKED_TO_ANOTHER_PROFILE) {
+        notifications.error('Этот игрок привязан к другому профилю: авторизовать вход может только он.');
+        return;
+      }
+      
+      notifications.error('Не удалось отправить решение. Попробуйте снова.');
+      console.error(error);
     } finally {
-      this.busy = false;
+      this.loading = false;
+      this.info = null;
     }
   }
 }

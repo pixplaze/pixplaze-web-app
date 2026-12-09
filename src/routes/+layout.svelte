@@ -10,6 +10,7 @@
   import Backdrop from '#ui/Backdrop.svelte';
   import InstallAppPopover from "#components/InstallAppPopover.svelte";
   import UpdateAppPopover from "#components/UpdateAppPopover.svelte";
+  import DeviceConsentPopover from "#components/DeviceConsentPopover.svelte";
   import ActivityBar from "#components/layout/ActivityBar.svelte";
   import '#lib/style/global.css';
 
@@ -66,6 +67,7 @@
     <ActivityBar>
       <InstallAppPopover/>
       <UpdateAppPopover/>
+      <DeviceConsentPopover/>
     </ActivityBar>
   </header>
   <aside class:expanded={app.isAsideExpanded} class="debug">
