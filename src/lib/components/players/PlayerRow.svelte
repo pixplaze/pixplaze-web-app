@@ -4,6 +4,7 @@
   import AlternatingText from '#ui/text/AlternatingText.svelte';
   import OperatorIndicator from '#ui/indicators/OperatorIndicator.svelte';
   import SvgSprite from "#ui/SvgSprite.svelte";
+  import ImagePlaceholder from "#ui/placeholders/ImagePlaceholder.svelte";
 
   /**
    * Строка игрока или профиля: голова скина, имя с подписью, индикатор онлайна и действия справа.
@@ -29,15 +30,7 @@
 </script>
 
 <div class={`${classes} player-row`}>
-  {#if skinHeadBase64}
-    <img src={parseImageBase64(skinHeadBase64)} alt="" class="player-icon pixel-art">
-  {:else}
-    <SvgSprite path="/images/sprite.svg"
-               name="head"
-               size="40px"
-               classes="player-icon"
-    />
-  {/if}
+  <ImagePlaceholder image={skinHeadBase64} placeholder="head" size="64px" classes="player-icon"/>
   <p class="player-name">
     {#snippet details()}
       {#if isOperator}

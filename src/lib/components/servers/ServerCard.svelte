@@ -1,17 +1,17 @@
 <script>
-  import Rating from '#ui/indicators/Rating.svelte';
-  import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
+  import {temp} from '#scripts/mixins/temp.svelte.js';
   import {copyToClipboard} from '#util/dom.util.js';
   import {createDistinctDebounce} from '#util/debounce.util.js';
   import {navigation} from '#scripts/navigation.js';
   import {serversApi} from '#api/servers.api.js';
   import {notifications} from '#scripts/notifications.svelte.js';
+  import Rating from '#ui/indicators/Rating.svelte';
+  import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
   import AlternatingText from '#ui/text/AlternatingText.svelte';
-  import ServerIcon from '#components/servers/ServerIcon.svelte';
-  import ServerState from "#components/servers/ServerStatus.svelte";
-  import {temp} from "#scripts/mixins/temp.svelte.js";
-  import ServerMotd from "#components/servers/ServerMotd.svelte";
-  import Icon from "#ui/Icon.svelte";
+  import ServerState from '#components/servers/ServerStatus.svelte';
+  import ServerMotd from '#components/servers/ServerMotd.svelte';
+  import Icon from '#ui/Icon.svelte';
+  import ImagePlaceholder from '#ui/placeholders/ImagePlaceholder.svelte';
 
   /**
    * favorite — сервер в избранном; null — избранное недоступно (гость), звезда скрыта.
@@ -45,12 +45,6 @@
     });
   };
 
-  // $effect(() => {
-  //   if (server.name === 'MineDest') {
-  //     console.log(server);
-  //   }
-  // });
-
   </script>
 
 <div class="server-card">
@@ -60,7 +54,7 @@
         <Icon icon="warning-filled"/>
       </span>
     {/if}
-    <ServerIcon src={server.image} alt="Server Icon" framed/>
+    <ImagePlaceholder image={server.image} placeholder="pack" classes="server-icon framed"/>
     <div class="server-info">
       <div class="description">
         <!-- Название и игровой адрес сменяют друг друга; адреса нет — только название -->
@@ -113,6 +107,28 @@
     color: var(--color-text-primary);
 
     cursor: pointer;
+
+    /* :global — у заглушки корень рендерит Icon, scoped-класс на его svg не попадает */
+    :global(.server-icon) {
+      --server-icon-border: 0px;
+      box-sizing: border-box;
+      flex: 0 0 var(--server-icon-size, var(--ui-size-block));
+      width: var(--server-icon-size, var(--ui-size-block));
+      height: var(--server-icon-size, var(--ui-size-block));
+    }
+
+    :global(.server-icon.framed) {
+      --server-icon-border: var(--ui-size-border);
+      border-right: var(--ui-size-border) solid var(--color-ui-border1);
+      box-shadow: inset 0 -8px 0 0 var(--color-ui-shadow);
+    }
+
+    /* Icon берёт размер из --icon-size; значок обычного размера центрируется отступами внутри рамки */
+    :global(.server-icon.placeholder) {
+      --icon-size: var(--server-icon-size, var(--ui-size-block));
+      padding: calc((var(--server-icon-size, var(--ui-size-block)) - var(--ui-size-icon)) / 2 - var(--server-icon-border));
+      color: var(--color-ui-shadow, #EEEEEE);
+    }
   }
 
   .server-card:hover {

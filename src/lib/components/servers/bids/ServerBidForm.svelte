@@ -6,8 +6,8 @@
   import Notice from '#ui/Notice.svelte';
   import Button from '#ui/buttons/Button.svelte';
   import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
-  import ServerIcon from '#components/servers/ServerIcon.svelte';
   import {bidsApi} from '#api/bids.api.js';
+  import ImagePlaceholder from '#ui/placeholders/ImagePlaceholder.svelte';
 
   const {
     onSubmit = () => {}
@@ -78,7 +78,7 @@
   {/if}
   {#if preview}
     <div class="ui box bid-preview">
-      <ServerIcon src={preview.image} alt="Server Icon"/>
+      <ImagePlaceholder image={server.image} placeholder="pack" classes="server-icon framed"/>
       <div>
         <h2>{preview.name}</h2>
         <p>{preview.host}</p>
@@ -120,5 +120,13 @@
     align-items: center;
     gap: var(--ui-spacing);
     --server-icon-size: 64px;
+  }
+
+  .bid-preview :global(.server-icon.framed) {
+    margin: 0 var(--ui-padding) 0 0;
+    width: var(--ui-size-block);
+    height: var(--ui-size-block);
+    box-sizing: content-box;
+    border-right: 2px solid var(--color-ui-border);
   }
 </style>

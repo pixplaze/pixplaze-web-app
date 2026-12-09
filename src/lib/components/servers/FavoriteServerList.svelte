@@ -7,8 +7,8 @@
   import {favoriteServers} from '#scripts/favoriteServers.svelte.js';
   import {activeServer} from '#scripts/activeServer.svelte.js';
   import {copyToClipboard} from '#util/dom.util.js';
-  import ServerIcon from '#components/servers/ServerIcon.svelte';
   import Cancellable from "#ui/Cancellable.svelte";
+  import ImagePlaceholder from "#ui/placeholders/ImagePlaceholder.svelte";
 
   /** expanded — панель открыта: список перечитывается при каждом открытии, чтобы не устаревать. */
   const {expanded = false} = $props();
@@ -32,7 +32,7 @@
     <ItemList>
       {#each favoriteServers.servers as server (server.id)}
         <ItemListRow selected={activeServer.isActive(server.id)} onselect={() => activeServer.select(server)}>
-          <ServerIcon src={server.image}/>
+          <ImagePlaceholder image={server.image} placeholder="pack" classes="server-icon framed"/>
           <span class="server-name">{server.name}</span>
           {#snippet actions()}
             {#if favoriteServers.isPendingRemove(server.id)}
@@ -68,8 +68,12 @@
     box-shadow: inset 0 4px 0 0 var(--color-ui-shadow);
   }
 
-  .favorite-server-list :global(.server-icon) {
+  .favorite-server-list :global(.server-icon.framed) {
     margin: 0 var(--ui-padding) 0 0;
+    width: var(--ui-size-block);
+    height: var(--ui-size-block);
+    box-sizing: content-box;
+    border-right: 2px solid var(--color-ui-border);
   }
 
   .server-name {

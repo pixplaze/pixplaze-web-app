@@ -112,3 +112,5 @@ export function parseMinecraftText(text, trim, {ampersand = true} = {}) {
 
   return tokens;
 }
+
+export const plain = (text) => typeof text === 'string' ? text.replace(/§[0-9a-fk-orx]/gi, '').trim() : text;

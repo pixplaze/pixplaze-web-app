@@ -5,19 +5,19 @@
    * вне основной части, чтобы не вкладывать кнопку в кнопку. Выбранная строка (`selected`) помечается
    * aria-current, её вид задаёт использующий компонент.
    */
-  const {onselect, selected = false, children, actions, classes} = $props();
+  const {onselect, selected = false, children, actions, classes = ''} = $props();
 </script>
 
 <li>
   {#if onselect}
     <button type="button"
-            class={['item-list-row', classes]}
+            class="item-list-row {classes}"
             aria-current={selected || undefined}
             onclick={onselect}>
       {@render children?.()}
     </button>
   {:else}
-    <div class={['item-list-row', classes]}>
+    <div class="item-list-row {classes}">
       {@render children?.()}
     </div>
   {/if}
