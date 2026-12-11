@@ -1,5 +1,5 @@
 import {serversApi} from '#api/servers.api.js';
-import {notifications} from '#scripts/notifications.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 import {createDebounce} from '#util/debounce.util.js';
 import {createPoller} from "#util/poller.util.js";
 
@@ -18,8 +18,8 @@ export class ServerList {
     request: async (signal) => {
       this.servers = await serversApi.search(this.query, signal);
     },
-    period: 5000,
-    onGaveUp: () => notifications.error('Не удалось обновить список серверов!')
+    period: 30000,
+    onGaveUp: () => appNotifications.error('Не удалось обновить список серверов!')
   });
 
   constructor(initial) {
@@ -52,7 +52,7 @@ export class ServerList {
           // Отменённый устаревший запрос (ввод продолжился) — не ошибка
           if (e.name === 'AbortError' || this.#query !== query) return;
           this.loading = false;
-          notifications.error('Не удалось выполнить поиск');
+          appNotifications.error('Не удалось выполнить поиск');
         });
   }
 }

@@ -6,11 +6,35 @@ const THEME_STORAGE_KEY = 'currentTheme';
 const IS_ASIDE_EXPANDED_STORAGE_KEY = 'isAsideExpanded';
 const THEMES = ['light', 'dark'];
 
+const IS_APPLE_MOBILE = browser &&
+    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+    !window.MSStream ||
+    navigator?.maxTouchPoints &&
+    navigator?.maxTouchPoints > 1 &&
+    /Macintosh/.test(navigator.userAgent);
+
+const isInstalled = () => {
+  return browser && (
+      window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches
+  );
+}
+
 /** Состояние интерфейса: тема, боковая панель, список избранных серверов. */
 class App {
   #theme = $state(browser ? localStorage.getItem(THEME_STORAGE_KEY) || 'light' : 'light');
   #asideExpanded = $state(browser ? JSON.parse(localStorage.getItem(IS_ASIDE_EXPANDED_STORAGE_KEY)) || false : false);
   #favoritesExpanded = $state(false);
+  #isInstalled = $derived(isInstalled());
+
+  constructor() {
+    if (browser) {
+      const mediaQuery = window.matchMedia('(display-mode: standalone)');
+      mediaQuery.addEventListener('change', (e) => {
+        this.#isInstalled = e.matches;
+      });
+    }
+  }
 
   get theme() {
     return this.#theme;
@@ -29,19 +53,11 @@ class App {
   }
 
   get isInstalled() {
-    return browser && (
-        window.navigator.standalone === true ||
-        window.matchMedia('(display-mode: standalone)').matches
-    );
+    return this.#isInstalled;
   }
 
   get isAppleMobile() {
-    return window &&
-        /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-        !window.MSStream ||
-        navigator?.maxTouchPoints &&
-        navigator?.maxTouchPoints > 1 &&
-        /Macintosh/.test(userAgent);
+    return IS_APPLE_MOBILE;
   }
 
   /** Переключить тему на следующую по кругу и сохранить выбор. */

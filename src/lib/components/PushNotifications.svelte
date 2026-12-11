@@ -1,31 +1,25 @@
 <script>
   import {onMount} from 'svelte';
-  import {disablePushNotifications, enablePushNotifications, getPushUiState} from '#scripts/push.pwa.js';
+  import {
+    pushNotifications,
+    PushNotificationsState, PushNotificationsStateMessages
+  } from '#scripts/pushNotifications.svelte.js';
   import Delimiter from "#ui/Delimiter.svelte";
-  import Button from "#ui/buttons/Button.svelte";
+  import ButtonIcon from "#ui/buttons/ButtonIcon.svelte";
 
-  let state = $state({ kind: 'checking' });
+  let state = $state({ kind: PushNotificationsState.CHECKING });
   let busy = $state(false);
-  let message = $state('');
+  let message = $derived(PushNotificationsStateMessages[pushNotifications.state]);
   let isError = $state(false);
-
-  async function refresh() {
-    state = await getPushUiState();
-  }
 
   async function enable() {
     busy = true;
-    message = '';
     isError = false;
 
     try {
-      await enablePushNotifications();
-      message = 'Подписка на уведомления сохранена.';
-      await refresh();
+      await pushNotifications.enable();
     } catch (error) {
       isError = true;
-      message = error instanceof Error ? error.message : 'Не удалось включить уведомления.';
-      await refresh();
     } finally {
       busy = false;
     }
@@ -33,57 +27,35 @@
 
   async function disable() {
     busy = true;
-    message = '';
     isError = false;
 
     try {
-      await disablePushNotifications();
-      message = 'Подписка отключена.';
-      await refresh();
+      await pushNotifications.disable();
     } catch (error) {
       isError = true;
-      message = error instanceof Error ? error.message : 'Не удалось отключить уведомления.';
     } finally {
       busy = false;
     }
   }
-
-  onMount(() => {
-    void refresh();
-  });
 </script>
 
 <section class="push-settings" aria-labelledby="push-settings-title">
   <Delimiter value="уведомления"/>
-
-  {#if state.kind === 'checking'}
-    <p>Проверяем поддержку уведомлений…</p>
-  {:else if state.kind === 'disabled'}
-    <p>Push-уведомления подготовлены, но пока отключены в конфигурации приложения. Остальная функциональность PWA работает.</p>
-  {:else if state.kind === 'misconfigured'}
-    <p>{state.reason}</p>
-  {:else if state.kind === 'unsupported'}
-    <p>{state.reason}</p>
-  {:else if state.kind === 'install-required'}
-    <p>{state.reason}</p>
-  {:else if state.kind === 'permission-denied'}
-    <p>Разрешение запрещено. Измените его в настройках уведомлений браузера или устройства.</p>
-  {:else if state.kind === 'subscribed'}
+  {#if pushNotifications.isEnabled}
     <p>В этом браузере уже есть push-подписка. Можно повторно синхронизировать её с аккаунтом.</p>
     <div class="actions">
-      <Button onclick={enable} disabled={busy}>
-        {busy ? 'Подождите…' : 'Синхронизировать подписку'}
-      </Button>
-      <Button onclick={disable} disabled={busy}>
+      <ButtonIcon onclick={enable} disabled={busy} icon="update">
+        {busy ? 'Подождите…' : 'Синхронизировать'}
+      </ButtonIcon>
+      <ButtonIcon onclick={disable} disabled={busy} icon="notification-disable">
         Отключить
-      </Button>
+      </ButtonIcon>
     </div>
   {:else}
     <p>Разрешите уведомления, чтобы получать важные события, даже когда приложение закрыто.</p>
-    <Button title="Включить уведомления"
-            onclick={() => enable()}
-            disabled={busy}
-    >{busy ? 'Подождите…' : 'Включить уведомления'}</Button>
+    <ButtonIcon title="Включить уведомления" onclick={enable} disabled={busy} icon="notification-enable">
+      {busy ? 'Подождите...' : 'Включить'}
+    </ButtonIcon>
   {/if}
 
   {#if message}

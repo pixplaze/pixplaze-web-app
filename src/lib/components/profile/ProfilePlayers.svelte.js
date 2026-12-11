@@ -1,7 +1,7 @@
 import {profilesApi} from '#api/profiles.api.js';
 import {friends} from '#scripts/friends.svelte.js';
 import {auth} from '#scripts/auth.svelte.js';
-import {notifications} from '#scripts/notifications.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 
 /**
  * Персонажи профиля: серверы каждого с признаком основного, кто сейчас в сети и где.
@@ -49,19 +49,19 @@ export class ProfilePlayers {
       await profilesApi.setPrimaryPlayer(this.#profileId, uuid, serverId);
       await this.load();
     } catch (error) {
-      notifications.error(`Не удалось сменить основного игрока: ${error.message}`);
+      appNotifications.error(`Не удалось сменить основного игрока: ${error.message}`);
     }
   }
 
   async unlink(player) {
     try {
       await profilesApi.unlinkPlayer(this.#profileId, player.uuid);
-      notifications.info(`Игрок ${player.username} отвязан`);
+      appNotifications.info(`Игрок ${player.username} отвязан`);
       await this.load();
       // Права на серверах игрока изменились — подсказка с правами придёт с новым токеном
       await auth.refresh();
     } catch (error) {
-      notifications.error(`Не удалось отвязать игрока: ${error.message}`);
+      appNotifications.error(`Не удалось отвязать игрока: ${error.message}`);
     }
   }
 }

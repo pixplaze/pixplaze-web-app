@@ -45,7 +45,7 @@
     </div>
 
     {#if !self.isDecided}
-      <div class="device-actions content-line">
+      <div class="actions content-line">
         <Button onclick={() => self.allow()} disabled={self.isLoading}>Разрешить</Button>
         <Button onclick={() => self.deny()} disabled={self.isLoading} classes="deny">Запретить</Button>
       </div>
@@ -115,11 +115,6 @@
       padding-left: 10px!important;
       padding-right: 10px!important;
     }
-  }
-
-  .device-actions {
-    display: flex;
-    gap: var(--ui-spacing);
   }
 
   p {

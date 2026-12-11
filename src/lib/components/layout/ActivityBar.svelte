@@ -1,5 +1,5 @@
 <script>
-  import {notifications} from "#scripts/notifications.svelte.js";
+  import {appNotifications} from "#scripts/appNotifications.svelte.js";
   import Notice from "#ui/Notice.svelte";
   import FavoriteServerMenu from "#components/servers/FavoriteServerMenu.svelte";
 
@@ -11,8 +11,8 @@
 <div class="activity-bar">
   <FavoriteServerMenu/>
   {@render children()}
-  <Notice notices={notifications.items}
-          onClose={(id) => notifications.close(id)}
+  <Notice notices={appNotifications.items}
+          onClose={(id) => appNotifications.close(id)}
           classes="shadowed"/>
 </div>
 

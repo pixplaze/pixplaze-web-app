@@ -1,18 +1,13 @@
 import {DeviceConsentFlow} from '#components/auth/DeviceConsent.svelte.js';
 import {parseImageBase64} from '#util/image.util.js';
+import {goto} from "$app/navigation";
+import {page} from "$app/state";
 
 export class DeviceConsentPopover {
-  #onDecided = () => {};
-
   #consent = $state(null);
-
-  icon = $derived(parseImageBase64(this.details?.skinHeadBase64 ?? this.details?.iconBase64 ?? null))
-
   #isFlowStarted = $derived(this.info && !this.isDecided);
 
-  constructor() {
-
-  }
+  icon = $derived(parseImageBase64(this.details?.skinHeadBase64 ?? this.details?.iconBase64 ?? null))
 
   get isFlowStarted() {
     return this.#isFlowStarted;
@@ -48,18 +43,20 @@ export class DeviceConsentPopover {
 
   async allow() {
     await this.#consent.allow();
+    await this.cleanUserCode();
   }
 
   async deny() {
     await this.#consent.deny();
+    await this.cleanUserCode();
   }
 
-  #decide = async (allow) => {
-    await this.#consent.decide(allow);
-    if (this.#consent.done) {
-      this.#onDecided(this.#consent.done);
-    }
-  };
+  async cleanUserCode() {
+    const url = new URL(page.url);
+    url.searchParams.delete('userCode');
+
+    await goto(`${url.pathname}${url.search}`, { shallow: true, replace: true });
+  }
 }
 
 export default new DeviceConsentPopover();

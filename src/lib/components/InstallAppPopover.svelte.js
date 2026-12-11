@@ -1,19 +1,21 @@
-import {browser} from "$app/env";
-import {app} from "#scripts/app.svelte.js";
+import {browser} from '$app/env';
+import {app} from '#scripts/app.svelte.js';
+import {read, write} from '#util/localStorage.util.js';
 
 const SHOW_SUGGESTION_AGAIN_KEY = 'pwa.showInstallSuggestionAgain';
 const SHOW_SUGGESTION_TIMEOUT = 5000;
 
 export class InstallAppPopover {
-  #showInstallSuggestionEvent = $state(null);
-  #showInstallSuggestion = $state(false);
-  #showInstallSuggestionAgain = $state(false);
-  hideInstallSuggestionAgain = $derived(!this.#showInstallSuggestionAgain);
+  #installEvent = $state(null);
+  #show = $state(false);
+  #showLater = $state(false);
+
+  hideLater = $derived(!this.#showLater);
 
   constructor() {
     if (!browser) return;
 
-    this.#showInstallSuggestionAgain = readShowInstallSuggestionAgain();
+    this.#showLater = read(SHOW_SUGGESTION_AGAIN_KEY, true);
 
     window.addEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', this.handleAppInstalled);
@@ -29,52 +31,43 @@ export class InstallAppPopover {
   }
 
   get showInstallSuggestion() {
-    return !app.isInstalled && this.#showInstallSuggestionAgain && this.#showInstallSuggestion;
+    return !app.isInstalled && this.#showLater && this.#show;
   }
 
   handleBeforeInstallPrompt = (e) => {
     e.preventDefault();
-    this.#showInstallSuggestionEvent = e;
-    setTimeout(() => this.#showInstallSuggestion = true, SHOW_SUGGESTION_TIMEOUT);
+    this.#installEvent = e;
+    setTimeout(() => this.#show = true, SHOW_SUGGESTION_TIMEOUT);
   };
 
   handleAppInstalled = () => {
     // TODO: благодарить пользователя за установку, при положительном ответе
     //  и объяснить, почему нужно установить приложение, при отрицательном
     // Очищаем состояние, когда приложение успешно установлено
-    this.#showInstallSuggestionEvent = null;
-    this.#showInstallSuggestion = false;
+    this.#installEvent = null;
+    this.#show = false;
   };
 
-  install = async () => {
-    if (!this.#showInstallSuggestionEvent) return;
+  async install() {
+    if (!this.#installEvent) return;
 
     // Показываем системное окно установки поверх нашего приложения
-    this.#showInstallSuggestionEvent.prompt();
+    this.#installEvent.prompt();
 
     // Ждем ответа пользователя (установил или отклонил)
-    const { outcome } = await this.#showInstallSuggestionEvent.userChoice;
+    const { outcome } = await this.#installEvent.userChoice;
     console.log(`PWA suggestion answer: ${outcome}`);
 
     // В любом случае очищаем prompt, так как его нельзя использовать повторно
-    this.#showInstallSuggestionEvent = null;
-    this.#showInstallSuggestion = false;
-    this.#showInstallSuggestionAgain = !this.hideInstallSuggestionAgain;
+    this.#installEvent = null;
+    this.#show = false;
+    this.#showLater = !this.hideLater;
   }
 
-  deny = () => {
-    this.#showInstallSuggestion = false;
-    this.#showInstallSuggestionAgain = !this.hideInstallSuggestionAgain;
-    localStorage.setItem(SHOW_SUGGESTION_AGAIN_KEY, JSON.stringify(this.#showInstallSuggestionAgain));
-  }
-}
-
-function readShowInstallSuggestionAgain() {
-  try {
-    const showInstallSuggestionAgain = JSON.parse(localStorage.getItem(SHOW_SUGGESTION_AGAIN_KEY));
-    return showInstallSuggestionAgain !== false;
-  } catch (e) {
-    return true;
+  later() {
+    this.#show = false;
+    this.#showLater = !this.hideLater;
+    write(SHOW_SUGGESTION_AGAIN_KEY, this.#showLater);
   }
 }
 

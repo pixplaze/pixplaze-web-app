@@ -4,7 +4,7 @@
     import Checkbox from "#ui/inputs/Checkbox.svelte";
     import {currentUser} from "#scripts/user.svelte.js";
     import {profilesApi} from "#api/profiles.api.js";
-    import {notifications} from "#scripts/notifications.svelte.js";
+    import {appNotifications} from "#scripts/appNotifications.svelte.js";
 
     const user = $derived(currentUser.value);
     /** Настройка «скрывать мой онлайн»: сохраняется сразу при переключении. */
@@ -16,10 +16,10 @@
     async function setOnlineHidden(hidden) {
         try {
             await profilesApi.update(user.id, {isOnlineHidden: hidden});
-            notifications.info(hidden ? 'Друзья не видят ваш онлайн' : 'Друзья видят ваш онлайн');
+            appNotifications.info(hidden ? 'Друзья не видят ваш онлайн' : 'Друзья видят ваш онлайн');
         } catch (error) {
             onlineHidden = !hidden;
-            notifications.error(`Не удалось сохранить настройку: ${error.message}`);
+            appNotifications.error(`Не удалось сохранить настройку: ${error.message}`);
         }
     }
 </script>

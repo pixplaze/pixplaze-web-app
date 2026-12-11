@@ -110,12 +110,10 @@
     };
   });
 
-  let showUpdate = $derived(
-    updated.current || updateAvailable
-  );
+  let show = $derived(updated.current || updateAvailable);
 </script>
 
-{#if showUpdate}
+{#if show}
   <ActionPopover classes="update-banner">
     <span>Доступна новая версия приложения!</span>
     <ButtonIcon icon="reload"

@@ -1,11 +1,11 @@
 import {browser} from '$app/env';
 import {token} from '#api/token.svelte.js';
 import {favoriteServers} from '#scripts/favoriteServers.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 import {buildUserFromToken} from '#util/user.mapper.js';
-import {notifications} from "#scripts/notifications.svelte.js";
-import {untrack} from "svelte";
-import {createDiffChecker} from "#util/diff.util.js";
-import {host} from "#util/gameServer.mapper.js";
+import {untrack} from 'svelte';
+import {createDiffChecker} from '#util/diff.util.js';
+import {host} from '#util/gameServer.mapper.js';
 
 const ACTIVE_SERVER_KEY = 'activeServer';
 
@@ -72,13 +72,13 @@ class ActiveServer {
 
           if (favoriteServers.servers.length === 1) {
             const server = favoriteServers.servers[0];
-            notifications.info('Установлен активный сервер: ' + server.name);
+            appNotifications.info('Установлен активный сервер: ' + server.name);
             this.select(server);
             return;
           }
 
           if (favoriteServers.servers.length > 1) {
-            notifications.warning('Не удалось определить активный сервер, в избранном больше одного сервера!');
+            appNotifications.warning('Не удалось определить активный сервер, в избранном больше одного сервера!');
           }
         });
       });

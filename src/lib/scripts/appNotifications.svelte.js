@@ -15,7 +15,7 @@ const MAX_VISIBLE = 3;
  * временные и закрываемые; повтор того же текста и уровня не добавляет новое,
  * а перезапускает таймер существующего.
  */
-class Notifications {
+class AppNotifications {
   #items = $state([]);
   #timers = new Map();
 
@@ -58,4 +58,4 @@ class Notifications {
   }
 }
 
-export const notifications = new Notifications();
+export const appNotifications = new AppNotifications();

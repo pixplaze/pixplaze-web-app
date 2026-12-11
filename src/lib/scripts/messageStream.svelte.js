@@ -1,6 +1,6 @@
 import {createWebSocket} from '#api/ws.config.js';
 import {PluginAccessDeniedError} from '#api/servers.api.js';
-import {notifications} from '#scripts/notifications.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 import {pluginTokens} from '#scripts/pluginTokens.svelte.js';
 import {mapMessage} from '#util/message.mapper.js';
 import {parseJwt} from '#util/jwt.util.js';
@@ -88,7 +88,7 @@ export class MessageStream {
     this.#ws.close();
     this.#connected = false;
     if (this.#lostNotice !== null) {
-      notifications.close(this.#lostNotice);
+      appNotifications.close(this.#lostNotice);
       this.#lostNotice = null;
     }
   }
@@ -141,18 +141,18 @@ export class MessageStream {
   #deny() {
     this.close();
     this.#forbidden = true;
-    notifications.error(`Нет доступа к ${this.#label}`);
+    appNotifications.error(`Нет доступа к ${this.#label}`);
   }
 
   #onConnection(isOpen) {
     this.#connected = isOpen;
     if (!isOpen) {
       // Повтор того же текста перезапускает таймер: уведомление висит, пока идут попытки
-      this.#lostNotice = notifications.warning(`Нет подключения к ${this.#label}, переподключаемся…`);
+      this.#lostNotice = appNotifications.warning(`Нет подключения к ${this.#label}, переподключаемся…`);
     } else if (this.#lostNotice !== null) {
-      notifications.close(this.#lostNotice);
+      appNotifications.close(this.#lostNotice);
       this.#lostNotice = null;
-      notifications.info(`Подключение к ${this.#label} восстановлено`);
+      appNotifications.info(`Подключение к ${this.#label} восстановлено`);
     }
   }
 

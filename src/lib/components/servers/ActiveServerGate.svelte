@@ -4,6 +4,7 @@
   import {permissions} from '#scripts/permissions.svelte.js';
   import {pluginTokens} from '#scripts/pluginTokens.svelte.js';
   import {PluginAccessDeniedError} from '#api/servers.api.js';
+  import ArtSheepLoad from "#components/arts/ArtSheepLoading.svelte";
 
   /**
    * Показывает содержимое для активного сервера, если у него есть адрес нужного типа.
@@ -41,7 +42,8 @@
 </script>
 
 {#if activeServer.loading}
-  <p class="active-server-message">Загрузка…</p>
+<!--  <p class="active-server-message">Загрузка…</p>-->
+  <ArtSheepLoad/>
 {:else if !server}
   <p class="active-server-message">Сервер не выбран</p>
 {:else if !address}

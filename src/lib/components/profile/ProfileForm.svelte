@@ -2,7 +2,7 @@
   import {ProfileForm} from '#components/profile/ProfileForm.svelte.js';
   import {profilesApi} from '#api/profiles.api.js';
   import {auth} from '#scripts/auth.svelte.js';
-  import {notifications} from '#scripts/notifications.svelte.js';
+  import {appNotifications} from '#scripts/appNotifications.svelte.js';
   import {createNotice, LEVEL} from '#util/notice.util.js';
   import PreviewInput from '#ui/inputs/PreviewInput.svelte';
   import Button from '#ui/buttons/Button.svelte';
@@ -32,7 +32,7 @@
     try {
       await profilesApi.update(user.id, form.toRequest());
       form.commit();
-      notifications.info('Профиль сохранён');
+      appNotifications.info('Профиль сохранён');
       // Имя и email лежат в access-токене: новый токен принесёт их в currentUser
       await auth.refresh();
     } catch (e) {

@@ -1,5 +1,5 @@
 import {friendsApi} from '#api/friends.api.js';
-import {notifications} from '#scripts/notifications.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 
 /**
  * Друзья профиля и онлайн: свой и взаимных друзей. Онлайн — один запрос `/friends/online` на всех:
@@ -65,7 +65,7 @@ class Friends {
     try {
       await friendsApi.add(friend.profileId);
     } catch (error) {
-      notifications.error(`Не удалось добавить в друзья: ${error.message}`);
+      appNotifications.error(`Не удалось добавить в друзья: ${error.message}`);
       return false;
     }
     await this.#reload();
@@ -76,7 +76,7 @@ class Friends {
     try {
       await friendsApi.remove(friend.profileId);
     } catch (error) {
-      notifications.error(`Не удалось убрать из друзей: ${error.message}`);
+      appNotifications.error(`Не удалось убрать из друзей: ${error.message}`);
       return;
     }
     await this.#reload();
@@ -86,7 +86,7 @@ class Friends {
     try {
       await this.load(this.#profileId);
     } catch (error) {
-      notifications.error(`Не удалось загрузить друзей: ${error.message}`);
+      appNotifications.error(`Не удалось загрузить друзей: ${error.message}`);
     }
   }
 

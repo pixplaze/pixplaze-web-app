@@ -1,6 +1,6 @@
 import {auth} from '#scripts/auth.svelte.js';
 import {GRANT_LINKED_TO_ANOTHER_PROFILE, oauthApi} from '#api/oauth.api.js';
-import {notifications} from '#scripts/notifications.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 import {source} from '#util/authority.util.js';
 import {plain} from '#util/minecraft.util.js';
 import {yesNo} from '#util/lang.util.js';
@@ -108,36 +108,36 @@ export class DeviceConsentFlow {
   async decide(allow) {
     this.loading = true;
     this.failed = false;
-    notifications.info('Отправляем решение...');
+    appNotifications.info('Отправляем решение...');
     try {
       await oauthApi.grantDecision(allow ? 'ALLOW' : 'DENY', this.#userCode);
       this.done = allow ? 'approved' : 'denied';
       
       if (!allow) {
-        notifications.warning('Доступ запрещён.');
+        appNotifications.warning('Доступ запрещён.');
         return;
       }
 
       if (this.info?.type === 'MINECRAFT_PLAYER') {
-        notifications.info('Игрок авторизован — вернитесь в игру.');
+        appNotifications.info('Игрок авторизован — вернитесь в игру.');
         return;
       }
       
       if (this.info?.type === 'MINECRAFT_SERVER') {
-        notifications.info('Сервер авторизован — вернитесь в игру.');
+        appNotifications.info('Сервер авторизован — вернитесь в игру.');
         return;
       }
       
-      notifications.info('Устройство авторизовано — вернитесь к устройству.');
+      appNotifications.info('Устройство авторизовано — вернитесь к устройству.');
     } catch (error) {
       this.failed = true;
       
       if (error.message === GRANT_LINKED_TO_ANOTHER_PROFILE) {
-        notifications.error('Этот игрок привязан к другому профилю: авторизовать вход может только он.');
+        appNotifications.error('Этот игрок привязан к другому профилю: авторизовать вход может только он.');
         return;
       }
       
-      notifications.error('Не удалось отправить решение. Попробуйте снова.');
+      appNotifications.error('Не удалось отправить решение. Попробуйте снова.');
       console.error(error);
     } finally {
       this.loading = false;

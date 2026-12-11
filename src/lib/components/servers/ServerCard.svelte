@@ -4,7 +4,7 @@
   import {createDistinctDebounce} from '#util/debounce.util.js';
   import {navigation} from '#scripts/navigation.js';
   import {serversApi} from '#api/servers.api.js';
-  import {notifications} from '#scripts/notifications.svelte.js';
+  import {appNotifications} from '#scripts/appNotifications.svelte.js';
   import Rating from '#ui/indicators/Rating.svelte';
   import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
   import AlternatingText from '#ui/text/AlternatingText.svelte';
@@ -40,7 +40,7 @@
   const onVoted = (rating) => {
     rateServer.run(rating).catch((e) => {
       if (e.name !== 'AbortError') {
-        notifications.error('Вы не можете голосовать за этот сервер!');
+        appNotifications.error('Вы не можете голосовать за этот сервер!');
       }
     });
   };

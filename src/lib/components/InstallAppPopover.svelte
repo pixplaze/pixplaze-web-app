@@ -4,8 +4,8 @@
   import Checkbox from '#ui/inputs/Checkbox.svelte';
   import Icon from '#ui/Icon.svelte';
   import ActionPopover from '#ui/overlays/ActionPopover.svelte';
-  import self from '#components/InstallAppPopover.svelte.js';
   import {app} from '#scripts/app.svelte.js';
+  import self from '#components/InstallAppPopover.svelte.js';
 
 </script>
 
@@ -29,22 +29,22 @@
         </li>
       </ol>
       <div class="deny">
-        <Button onclick={self.deny}>Позже</Button>
+        <Button onclick={() => self.later()}>Позже</Button>
         <Checkbox id="pwa-install-hide"
-                  bind:checked={self.hideInstallSuggestionAgain}
+                  bind:checked={self.hideLater}
         >Не показывать
         </Checkbox>
       </div>
     {:else}
       <div class="actions">
         <ButtonIcon icon="install"
-                    onclick={self.install}
+                    onclick={() => self.install()}
         >Установить
         </ButtonIcon>
         <div class="deny">
-          <Button onclick={self.deny}>Позже</Button>
-          <Checkbox id="pwa-install-hide"
-                    bind:checked={self.hideInstallSuggestionAgain}
+          <Button onclick={() => self.later()}>Позже</Button>
+          <Checkbox id="pwa-install-hide-later"
+                    bind:checked={self.hideLater}
           >Не показывать
           </Checkbox>
         </div>
@@ -79,30 +79,6 @@
 
     li {
       padding-left: var(--ui-padding);
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .deny {
-      display: flex;
-      gap: 10px;
-      color: var(--color-text-secondary);
-      flex-wrap: wrap;
-      flex: 1 0 auto;
-
-      > :global(:first-child) {
-        flex: 1 1 0;
-        min-width: 100px;
-      }
-
-      > :global(:last-child) {
-        flex: 1 0 100px;
-      }
     }
   }
 </style>

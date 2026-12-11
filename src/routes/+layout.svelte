@@ -8,10 +8,11 @@
   import Header from '#components/layout/Header.svelte';
   import Sidebar from '#components/layout/Sidebar.svelte';
   import Backdrop from '#ui/Backdrop.svelte';
-  import InstallAppPopover from "#components/InstallAppPopover.svelte";
-  import UpdateAppPopover from "#components/UpdateAppPopover.svelte";
-  import DeviceConsentPopover from "#components/DeviceConsentPopover.svelte";
-  import ActivityBar from "#components/layout/ActivityBar.svelte";
+  import ActivityBar from '#components/layout/ActivityBar.svelte';
+  import InstallAppPopover from '#components/InstallAppPopover.svelte';
+  import UpdateAppPopover from '#components/UpdateAppPopover.svelte';
+  import DeviceConsentPopover from '#components/DeviceConsentPopover.svelte';
+  import PushNotificationsPopover from '#components/PushNotificationsPopover.svelte';
   import '#lib/style/global.css';
 
   const {children} = $props();
@@ -39,11 +40,6 @@
   }
   const onButtonFavorite = () => app.toggleFavorites();
 
-  const onButtonProfile = () => {}
-  const onButtonLanguage = () => {}
-  const onButtonSettings = () => {}
-  const onButtonHelp = () => {}
-
   /*
     Реактивный guard: один на всё приложение. Срабатывает только когда нет валидного
     токена (accessToken пуст) и мы не на странице авторизации. Успешный refresh меняет
@@ -67,15 +63,13 @@
     <ActivityBar>
       <InstallAppPopover/>
       <UpdateAppPopover/>
+      <PushNotificationsPopover/>
       <DeviceConsentPopover/>
     </ActivityBar>
   </header>
   <aside class:expanded={app.isAsideExpanded} class="debug">
     <div class="aside-host">
-      <Sidebar {onButtonProfile}
-               {onButtonLanguage}
-               {onButtonSettings}
-               {onButtonHelp}/>
+      <Sidebar/>
     </div>
   </aside>
   <main>
