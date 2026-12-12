@@ -5,6 +5,14 @@ import {read, write} from '#util/localStorage.util.js';
 const SHOW_SUGGESTION_AGAIN_KEY = 'pwa.showInstallSuggestionAgain';
 const SHOW_SUGGESTION_TIMEOUT = 5000;
 
+export function isAutoInstallSupported() {
+  const supported = browser && 'onbeforeinstallprompt' in window;
+  if (supported) {
+    console.log('auto install supported...');
+  } else console.log('auto install NOT supported!');
+  return supported;
+}
+
 export class InstallAppPopover {
   #installEvent = $state(null);
   #show = $state(false);
@@ -17,12 +25,16 @@ export class InstallAppPopover {
 
     this.#showLater = read(SHOW_SUGGESTION_AGAIN_KEY, true);
 
-    window.addEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', this.handleAppInstalled);
+    if (isAutoInstallSupported()) {
+      window.addEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
+      window.addEventListener('appinstalled', this.handleAppInstalled);
+    } else {
+      this.startTimer();
+    }
 
     $effect.root(() => {
       return () => {
-        if (window) {
+        if (isAutoInstallSupported()) {
           window.removeEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
           window.removeEventListener('appinstalled', this.handleAppInstalled);
         }
@@ -30,14 +42,18 @@ export class InstallAppPopover {
     });
   }
 
-  get showInstallSuggestion() {
+  startTimer() {
+    setTimeout(() => this.#show = true, SHOW_SUGGESTION_TIMEOUT);
+  }
+
+  get show() {
     return !app.isInstalled && this.#showLater && this.#show;
   }
 
   handleBeforeInstallPrompt = (e) => {
     e.preventDefault();
     this.#installEvent = e;
-    setTimeout(() => this.#show = true, SHOW_SUGGESTION_TIMEOUT);
+    this.startTimer();
   };
 
   handleAppInstalled = () => {

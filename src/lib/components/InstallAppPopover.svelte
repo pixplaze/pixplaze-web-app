@@ -4,15 +4,15 @@
   import Checkbox from '#ui/inputs/Checkbox.svelte';
   import Icon from '#ui/Icon.svelte';
   import ActionPopover from '#ui/overlays/ActionPopover.svelte';
-  import {app} from '#scripts/app.svelte.js';
-  import self from '#components/InstallAppPopover.svelte.js';
+  import self, {isAutoInstallSupported} from '#components/InstallAppPopover.svelte.js';
 
 </script>
 
-{#if self.showInstallSuggestion}
+{#if self.show}
   <ActionPopover classes="pwa-install-banner">
     <p>Установите приложение Pixplaze!</p>
-    {#if app.isAppleMobile}
+    {#if !isAutoInstallSupported()}
+      <p>Ваш браузер или устройство не поддерживают автоматическую установку.</p>
       <ol>
         <li>
           Нажмите кнопку <strong>«Ещё»</strong>
