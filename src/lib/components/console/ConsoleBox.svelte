@@ -76,7 +76,7 @@
 
   .console.fullscreen {
     position: fixed;
-    z-index: 10;
+    z-index: 1;
     top: var(--ui-size-block);
     bottom: 0;
     width: auto;
