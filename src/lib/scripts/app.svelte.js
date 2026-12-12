@@ -1,10 +1,12 @@
 import {browser} from '$app/env';
 import {auth} from "#scripts/auth.svelte.js";
 import {navigation} from "#scripts/navigation.js";
+import {read, write} from "#util/localStorage.util.js";
 
 const THEME_STORAGE_KEY = 'currentTheme';
 const IS_ASIDE_EXPANDED_STORAGE_KEY = 'isAsideExpanded';
 const THEMES = ['light', 'dark'];
+const IS_ALREADY_INSTALLED_KEY = 'app.isAlreadyInstalled';
 
 const IS_APPLE_MOBILE = browser &&
     /iPad|iPhone|iPod/.test(navigator.userAgent) &&
@@ -13,25 +15,39 @@ const IS_APPLE_MOBILE = browser &&
     navigator?.maxTouchPoints > 1 &&
     /Macintosh/.test(navigator.userAgent);
 
-const isInstalled = () => {
+const isOpenedFromInstalled = () => {
   return browser && (
       window.navigator.standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches
   );
 }
 
+const isInstalled = () => {
+  const isInstalled = isOpenedFromInstalled();
+
+  if (isInstalled) {
+    write(IS_ALREADY_INSTALLED_KEY, isInstalled);
+  }
+
+  return isInstalled || read(IS_ALREADY_INSTALLED_KEY, false);
+}
+
 /** Состояние интерфейса: тема, боковая панель, список избранных серверов. */
 class App {
-  #theme = $state(browser ? localStorage.getItem(THEME_STORAGE_KEY) || 'light' : 'light');
-  #asideExpanded = $state(browser ? JSON.parse(localStorage.getItem(IS_ASIDE_EXPANDED_STORAGE_KEY)) || false : false);
+  #theme = $state(read(THEMES, 'light'));
+  #asideExpanded = $state(read(IS_ASIDE_EXPANDED_STORAGE_KEY, false));
   #favoritesExpanded = $state(false);
-  #isInstalled = $derived(isInstalled());
+  #isInstalled = $state(isInstalled());
 
   constructor() {
     if (browser) {
+      console.log('[APP] installation status:', this.#isInstalled);
       const mediaQuery = window.matchMedia('(display-mode: standalone)');
       mediaQuery.addEventListener('change', (e) => {
-        this.#isInstalled = e.matches;
+        const isInstalled = e.matches;
+        this.#isInstalled = isInstalled;
+        write(IS_ALREADY_INSTALLED_KEY, isInstalled);
+        console.log('[APP] changed installation status:', isInstalled);
       });
     }
   }

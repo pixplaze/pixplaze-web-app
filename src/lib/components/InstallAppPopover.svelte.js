@@ -6,11 +6,7 @@ const SHOW_SUGGESTION_AGAIN_KEY = 'pwa.showInstallSuggestionAgain';
 const SHOW_SUGGESTION_TIMEOUT = 5000;
 
 export function isAutoInstallSupported() {
-  const supported = browser && 'onbeforeinstallprompt' in window;
-  if (supported) {
-    console.log('auto install supported...');
-  } else console.log('auto install NOT supported!');
-  return supported;
+  return  browser && 'onbeforeinstallprompt' in window;
 }
 
 export class InstallAppPopover {
@@ -25,7 +21,14 @@ export class InstallAppPopover {
 
     this.#showLater = read(SHOW_SUGGESTION_AGAIN_KEY, true);
 
-    if (isAutoInstallSupported()) {
+    if (app.isInstalled) {
+      return;
+    }
+
+    const isInstallationSupported = isAutoInstallSupported();
+    console.log('[APP] installation supported:', isInstallationSupported);
+
+    if (isInstallationSupported) {
       window.addEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
       window.addEventListener('appinstalled', this.handleAppInstalled);
     } else {
@@ -34,7 +37,7 @@ export class InstallAppPopover {
 
     $effect.root(() => {
       return () => {
-        if (isAutoInstallSupported()) {
+        if (isInstallationSupported) {
           window.removeEventListener('beforeinstallprompt', this.handleBeforeInstallPrompt);
           window.removeEventListener('appinstalled', this.handleAppInstalled);
         }
@@ -72,7 +75,7 @@ export class InstallAppPopover {
 
     // Ждем ответа пользователя (установил или отклонил)
     const { outcome } = await this.#installEvent.userChoice;
-    console.log(`PWA suggestion answer: ${outcome}`);
+    console.log(`[APP] installation suggestion answer: ${outcome}`);
 
     // В любом случае очищаем prompt, так как его нельзя использовать повторно
     this.#installEvent = null;
