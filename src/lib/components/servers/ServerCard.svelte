@@ -115,12 +115,7 @@
       flex: 0 0 var(--server-icon-size, var(--ui-size-block));
       width: var(--server-icon-size, var(--ui-size-block));
       height: var(--server-icon-size, var(--ui-size-block));
-    }
-
-    :global(.server-icon.framed) {
-      --server-icon-border: var(--ui-size-border);
-      border-right: var(--ui-size-border) solid var(--color-ui-border1);
-      box-shadow: inset 0 -8px 0 0 var(--color-ui-shadow);
+      margin: calc(-1 * var(--ui-size-border));
     }
 
     /* Icon берёт размер из --icon-size; значок обычного размера центрируется отступами внутри рамки */
@@ -146,7 +141,7 @@
     display: flex;
     height: 100%;
     padding-bottom: var(--ui-size-shadow);
-    border-left: none;
+    border-left: var(--ui-size-border) solid var(--color-ui-border1);
     box-shadow: inset 0 calc(-1 * var(--ui-size-shadow)) 0 0 var(--color-ui-shadow);
   }
 
@@ -183,8 +178,8 @@
     align-items: center;
 
     position: absolute;
-    top: var(--ui-size-border);
-    left: var(--ui-size-border);
+    top: 0;
+    left: 0;
 
     width: var(--ui-size-block);
     height: var(--ui-size-block);
