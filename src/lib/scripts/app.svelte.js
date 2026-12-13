@@ -1,7 +1,8 @@
+import {read, write} from "#util/localStorage.util.js";
 import {browser} from '$app/env';
 import {auth} from "#scripts/auth.svelte.js";
 import {navigation} from "#scripts/navigation.js";
-import {read, write} from "#util/localStorage.util.js";
+import battery from "#scripts/battery.svelte.js";
 
 const THEME_STORAGE_KEY = 'currentTheme';
 const IS_ASIDE_EXPANDED_STORAGE_KEY = 'isAsideExpanded';
@@ -71,7 +72,13 @@ class App {
         write(IS_ALREADY_INSTALLED_KEY, isInstalled);
         console.log('[APP] changed installation status:', isInstalled);
       });
+
+      battery.enableBatteryCheck(this.isAppleMobile);
     }
+  }
+
+  get isLowPowerMode() {
+    return battery.isLowPowerMode;
   }
 
   get theme() {

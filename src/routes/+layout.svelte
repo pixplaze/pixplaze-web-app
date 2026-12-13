@@ -14,6 +14,7 @@
   import DeviceConsentPopover from '#components/DeviceConsentPopover.svelte';
   import PushNotificationsPopover from '#components/PushNotificationsPopover.svelte';
   import '#lib/style/global.css';
+  import DeviceStatusArea from "#ui/DeviceStatusArea.svelte";
 
   const {children} = $props();
 
@@ -51,7 +52,7 @@
 </script>
 
 <div id="layout" class={`container`} class:fullscreen>
-  <div class="status-area" class:blur={!app.isAsideExpanded}></div>
+  <DeviceStatusArea/>
   <header>
     <Header {onButtonAside}
             {onButtonConsole}
@@ -104,29 +105,6 @@
     grid-template-areas: 'header header'
                          'aside  main'
                          'footer footer';
-  }
-
-  .status-area {
-    width: 100%;
-    height: var(--ui-page-top);
-
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 2;
-
-    background-color: var(--color-ui-foreground);
-  }
-
-  .blur {
-    backdrop-filter: blur(var(--ui-size-block));
-    -webkit-backdrop-filter: blur(var(--ui-size-block)); /* Поддержка для Safari */
-
-    background-color: #00000000;
-
-    /* Force GPU */
-    transform: translateZ(0);
-    backface-visibility: hidden;
   }
 
   /* sticky, а не fixed: header остаётся в гриде и сам занимает место — без компенсирующих padding */
