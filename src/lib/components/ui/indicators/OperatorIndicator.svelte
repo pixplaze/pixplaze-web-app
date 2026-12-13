@@ -23,7 +23,7 @@
     /* Тёмная тема: текст белый. Те же оттенки и насыщенность, а светлота кадров отступает от цвета
        текста к чёрному на те же доли, на какие светлая тема отступает от #444444 к белому:
        12%, 45,5% и 7%. */
-    .themed.dark .operator-indicator {
+    .themed[data-theme="dark"] .operator-indicator {
       --effect-enchanted-wave: #D6C2F2;
       --effect-enchanted-flash: #763DD1;
       --effect-enchanted-glow: #763DD1AB;

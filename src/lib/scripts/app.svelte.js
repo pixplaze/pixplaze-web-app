@@ -32,9 +32,31 @@ const isInstalled = () => {
   return isInstalled || read(IS_ALREADY_INSTALLED_KEY, false);
 }
 
+const currentTheme = () => {
+  if (typeof document === 'undefined') return;
+  // Считываем то, что уже успел поставить скрипт в app.html, и синхронизируем с руной
+  return document.body.getAttribute('data-theme') || 'light';
+}
+
+const setTheme = nextTheme => {
+  if (typeof document === 'undefined') return;
+
+  const body = document.body;
+  if (!body.classList.contains('themed')) {
+    body.classList.add('themed');
+  }
+
+  body.setAttribute('data-theme', nextTheme);
+
+  localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+
+  return nextTheme;
+}
+
+
 /** Состояние интерфейса: тема, боковая панель, список избранных серверов. */
 class App {
-  #theme = $state(read(THEMES, 'light'));
+  #theme = $state(currentTheme());
   #asideExpanded = $state(read(IS_ASIDE_EXPANDED_STORAGE_KEY, false));
   #favoritesExpanded = $state(false);
   #isInstalled = $state(isInstalled());
@@ -78,8 +100,9 @@ class App {
 
   /** Переключить тему на следующую по кругу и сохранить выбор. */
   toggleTheme() {
+    if (!browser) return;
     this.#theme = THEMES[(THEMES.indexOf(this.#theme) + 1) % THEMES.length];
-    localStorage.setItem(THEME_STORAGE_KEY, this.#theme);
+    setTheme(this.#theme);
   }
 
   toggleAside() {

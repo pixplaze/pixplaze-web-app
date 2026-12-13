@@ -11,7 +11,8 @@
 }
 
 body {
-  background-color: var(--color-ui-secondary);
+  background-color: var(--color-ui-foreground);
+  transition: background-color .5s ease-in-out;
 }
 
 div, button, input, label, span, a, p {
