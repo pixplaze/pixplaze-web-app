@@ -10,9 +10,13 @@
   background: var(--color-text-selection);
 }
 
-body {
+body.themed {
+  --theme-transion: background-color .2s ease-in-out;
   background-color: var(--color-ui-foreground);
-  transition: background-color .5s ease-in-out;
+}
+
+body.ready {
+  transition: var(--theme-transion);
 }
 
 div, button, input, label, span, a, p {

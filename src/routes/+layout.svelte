@@ -15,6 +15,7 @@
   import PushNotificationsPopover from '#components/PushNotificationsPopover.svelte';
   import '#lib/style/global.css';
   import DeviceStatusArea from "#ui/DeviceStatusArea.svelte";
+  import {browser} from "$app/env";
 
   const {children} = $props();
 
@@ -41,13 +42,15 @@
   }
   const onButtonFavorite = () => app.toggleFavorites();
 
-  /*
-    Реактивный guard: один на всё приложение. Срабатывает только когда нет валидного
-    токена (accessToken пуст) и мы не на странице авторизации. Успешный refresh меняет
-    токен old → new, не обнуляя его, поэтому ротация редирект не вызывает.
-  */
+  setTimeout(() => {
+    if (browser) document.body.classList.add('ready');
+  }, 1000);
+
   $effect(() => {
     navigation.enforceAuth(page.url.pathname, page.url.search);
+    return () => {
+      if (browser) document.body.classList.remove('ready');
+    }
   });
 </script>
 
@@ -149,7 +152,7 @@
 
     overflow: hidden;
     will-change: width;
-    transition: width .3s ease;
+    transition: width .3s ease, var(--theme-transion);
 
     background-color: var(--color-ui-foreground);
   }
