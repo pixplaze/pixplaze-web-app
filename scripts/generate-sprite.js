@@ -48,17 +48,38 @@ function buildSprite(files, {prefix, size}) {
 
     content = optimize(content, {
       multipass: true,
+      // plugins: [
+      //   "preset-default",
+      //   {
+      //     name: "removeViewBox",
+      //     active: false // важно оставить viewBox
+      //   },
+      //   {
+      //     name: "cleanupIds",
+      //     active: false // не ломаем id
+      //   }
+      // ],
       plugins: [
-        "preset-default",
         {
-          name: "removeViewBox",
-          active: false // важно оставить viewBox
+          name: 'preset-default',
+          params: {
+            overrides: {
+              cleanupIds: false,
+              // removeViewBox: false,
+
+              collapseGroups: false,
+              convertTransform: false,
+
+              // 3. Дополнительно (из прошлых шагов)
+              // minifyStyles: false,
+              inlineStyles: false,
+
+              // Запрещает объединять пути (иначе детали лодки сольются в один <path>)
+              // mergePaths: false
+            },
+          },
         },
-        {
-          name: "cleanupIds",
-          active: false // не ломаем id
-        }
-      ]
+      ],
     }).data;
 
     symbols += `  <symbol id="${prefix}${name}" viewBox="${viewBox}">${content}</symbol>\n`;
@@ -82,3 +103,11 @@ const imageSprite = buildSprite(imagesFilePaths, {size: 48});
 
 fs.writeFileSync(imageSpritePath, imageSprite);
 console.log('Image sprite generated:', imageSpritePath);
+
+const artDirPath = path.resolve('resources/arts');
+const artSpritePath = path.resolve('static/arts/sprite.svg');
+const artsFilePaths = getFilesFromDir(artDirPath);
+const artSprite = buildSprite(artsFilePaths, {});
+
+fs.writeFileSync(artSpritePath, artSprite);
+console.log('Arts sprite generated:', artSpritePath);
