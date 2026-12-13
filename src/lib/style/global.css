@@ -51,3 +51,20 @@ h2 {
 .debug {
   /* outline: red 1px solid; */
 }
+
+.pane {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+}
+
+.lined {
+  &.t {
+    padding-top: var(--ui-spacing);
+  }
+  >* {
+    margin-bottom: var(--ui-spacing);
+  }
+  >*:last-child {
+    margin-bottom: 0;
+  }
+}

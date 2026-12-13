@@ -31,7 +31,7 @@
     gap: 10px;
 
     width: 100%;
-    height: 100%;
+    height: auto; /* чтобы работал линейный контейнер */
 
     cursor: pointer;
     user-select: none;

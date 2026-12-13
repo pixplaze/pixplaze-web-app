@@ -81,6 +81,8 @@
     bottom: var(--ui-page-bottom);
     width: auto;
     height: inherit;
+
+    touch-action: none;
   }
 
   .messages {

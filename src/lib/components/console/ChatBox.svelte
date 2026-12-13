@@ -92,6 +92,7 @@
 
   .chat.fullscreen {
     height: var(--ui-page-height);
+    touch-action: none;
   }
 
   .feed {
