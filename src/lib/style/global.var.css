@@ -26,6 +26,10 @@
   --ui-page-bottom: env(safe-area-inset-bottom, 0);
   --ui-page-height: calc(100vh - var(--ui-page-top) - var(--ui-page-bottom));
 
+  @supports (height: 100dvh) {
+    --ui-page-height: calc(100dvh - var(--ui-page-top) - var(--ui-page-bottom));
+  }
+
   @media screen and (max-width: 440px) {
     --ui-page-header: calc(var(--ui-size-block) + env(safe-area-inset-bottom, 0));
     --ui-page-top: env(safe-area-inset-top, 0);
@@ -106,12 +110,4 @@
   --color-ui-background: #444444;
   --color-ui-foreground: #333333;
   --color-main-text-placeholder: var(--color-text-primary);
-}
-
-/* dvh — без адресной строки мобильного браузера. Через @supports, а не повтором объявления:
-   переменная с неизвестной единицей не откатывается к прежнему значению */
-@supports (height: 100dvh) {
-  :root {
-    --ui-page-height: calc(100dvh - var(--ui-page-top) - var(--ui-page-bottom));
-  }
 }
