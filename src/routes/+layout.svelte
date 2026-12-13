@@ -50,7 +50,8 @@
   });
 </script>
 
-<div id="layout" class={`container themed ${app.theme}`} class:fullscreen>
+<div id="layout" class={`container`} class:fullscreen>
+  <div class="status-area" class:blur={!app.isAsideExpanded}></div>
   <header>
     <Header {onButtonAside}
             {onButtonConsole}
@@ -89,7 +90,11 @@
     Header и aside не прокручиваются за счёт sticky.
   */
   #layout {
-    min-height: 100dvh;
+    min-height: var(--ui-page-height);
+
+    padding-top: var(--ui-page-top);
+    padding-bottom: var(--ui-page-bottom);
+
     display: grid;
     /* minmax(0, 1fr), а не 1fr (= minmax(auto, 1fr)): колонка main не растягивается
        по ширине содержимого и не выталкивает страницу за окно при открытой панели */
@@ -99,10 +104,29 @@
     grid-template-areas: 'header header'
                          'aside  main'
                          'footer footer';
+  }
+
+  .status-area {
+    width: 100%;
+    height: var(--ui-page-top);
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2;
 
     background-color: var(--color-ui-foreground);
+  }
 
-    padding-top: var(--ui-size-block); /* компенсация header */
+  .blur {
+    backdrop-filter: blur(var(--ui-size-block));
+    -webkit-backdrop-filter: blur(var(--ui-size-block)); /* Поддержка для Safari */
+
+    background-color: #00000000;
+
+    /* Force GPU */
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   /* sticky, а не fixed: header остаётся в гриде и сам занимает место — без компенсирующих padding */
@@ -111,13 +135,14 @@
 
     flex-direction: column;
     position: fixed;
+
     top: 0;
     left: 0;
     right: 0;
 
     z-index: 3;
 
-    min-height: var(--ui-size-block);
+    min-height: var(--ui-page-header);
     /*background-color: #42A021;*/
     grid-area: header;
   }
@@ -134,15 +159,21 @@
   aside {
     grid-area: aside;
     position: sticky;
-    top: var(--ui-size-block);
+
     z-index: 2;
     align-self: start;
-    height: calc(100dvh - var(--ui-size-block));
+
+    top: var(--ui-page-top);
+    bottom: var(--ui-page-bottom);
+
+    height: var(--ui-page-height);
+    width: 0;
 
     overflow: hidden;
-    width: 0;
     will-change: width;
     transition: width .3s ease;
+
+    background-color: var(--color-ui-foreground);
   }
 
   aside.expanded {
@@ -155,8 +186,6 @@
     overflow-y: auto;
     /* прокрутка панели не перетекает на страницу */
     overscroll-behavior: contain;
-
-    background-color: var(--color-ui-foreground);
 
     transform: translateX(-100%);
     will-change: transform;
@@ -225,8 +254,6 @@
       grid-template-areas: 'main'
                            'footer'
                            'header';
-      padding-top: 0; /* компенсация header */
-      padding-bottom: var(--ui-size-block);
     }
 
     header {
@@ -238,8 +265,10 @@
 
     aside {
       position: fixed;
-      top: 0;
-      bottom: var(--ui-size-block);
+
+      top: var(--ui-page-top);
+      bottom: var(--ui-page-bottom);
+
       left: 0;
 
       width: 0;

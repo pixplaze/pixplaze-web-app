@@ -59,4 +59,10 @@
   .header-placeholder {
     flex: 0 0 var(--ui-size-block);
   }
+
+  @media screen and (max-width: 440px) {
+    .header {
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+  }
 </style>
