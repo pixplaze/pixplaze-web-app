@@ -24,7 +24,7 @@
     }
 </script>
 
-<section>
+<section class="lined t">
     <Delimiter value="профиль"/>
     <Checkbox id="online-hidden" bind:checked={() => onlineHidden, (hidden) => {
         onlineHidden = hidden;

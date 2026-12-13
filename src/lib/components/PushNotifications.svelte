@@ -39,7 +39,7 @@
   }
 </script>
 
-<section class="push-settings" aria-labelledby="push-settings-title">
+<section class="push-settings lined t" aria-labelledby="push-settings-title">
   <Delimiter value="уведомления"/>
   {#if pushNotifications.isEnabled}
     <p>В этом браузере уже есть push-подписка. Можно повторно синхронизировать её с аккаунтом.</p>
@@ -64,16 +64,6 @@
 </section>
 
 <style>
-  .push-settings {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  .push-settings h2,
-  .push-settings p {
-    margin: 0;
-  }
-
   .actions {
     display: flex;
     flex-wrap: wrap;

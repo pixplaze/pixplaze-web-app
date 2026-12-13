@@ -6,7 +6,8 @@
 
   let updateAvailable = $state(false);
   let registration = null;
-  let reloading = false;
+  let reloading = $state(false);
+  const reloadText = $derived(reloading? 'Подождите...' : 'Обновить');
 
   function checkWaitingWorker() {
     if (registration?.waiting) {
@@ -62,6 +63,7 @@
   }
 
   function applyUpdate() {
+    reloading = true;
     if (updated.current) {
       // Новая сборка SvelteKit, но необязательно новый SW
       window.location.reload();
@@ -119,7 +121,7 @@
     <ButtonIcon icon="reload"
                 onclick={applyUpdate}
                 disabled={reloading}
-    >Обновить</ButtonIcon>
+    >{reloadText}</ButtonIcon>
   </ActionPopover>
 {/if}
 

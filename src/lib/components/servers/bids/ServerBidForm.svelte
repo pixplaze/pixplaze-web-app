@@ -32,7 +32,7 @@
   }
 </script>
 
-<form action="" class="server-bid-form">
+<form action="" class="server-bid-form lined t">
   <div class="name-field">
     <Input id="server-name"
            label="Название"

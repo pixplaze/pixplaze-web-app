@@ -50,12 +50,11 @@
   const onRestart = () => device.restart();
 </script>
 
-<div class="device-auth content-box">
+<div class="device-auth content-box lined">
   {#if device.verificationUriComplete}
     <div class="device-qr">
       <QrCode url={device.verificationUriComplete}/>
       <Clipboard bind:value={device.userCode} spaced/>
-<!--      <output class="device-code">{device.userCode}</output>-->
     </div>
   {/if}
 
@@ -66,16 +65,6 @@
 </div>
 
 <style>
-  :global {
-    .device-auth > * {
-      margin-bottom: var(--ui-spacing);
-    }
-    /*.device-auth > *:last-child {*/
-    /*  margin-bottom: 0;*/
-    /*}*/
-  }
-
-
   .device-qr {
     display: flex;
     flex-direction: column;
@@ -87,29 +76,5 @@
     width: 256px;
     border: var(--ui-size-border) solid var(--color-ui-border);
     box-shadow: 4px 4px 0 0 var(--color-ui-shadow);
-  }
-
-  .device-code {
-    /*inline-size: 100%;        !* ширина блока = ширине QR/контейнера *!*/
-    box-sizing: border-box;
-    text-align: center;
-    white-space: nowrap;
-
-    /* Размер шрифта масштабируется под ширину контейнера (= ширине QR).
-       16cqi подобрано так, чтобы 8-символьный код заполнял ширину — крути число. */
-    font-size: 20px;
-    letter-spacing: 0.25em;
-    font-family: "Minecraft", monospace;
-    font-weight: bold;
-    padding-block: calc(var(--ui-spacing) / 2);
-    user-select: all;
-  }
-
-  .device-hint {
-    /*color: var(--color-text-secondary);*/
-  }
-
-  .device-error {
-    color: var(--color-red-main);
   }
 </style>
