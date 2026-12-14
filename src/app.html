@@ -19,11 +19,13 @@
     <script>
       (function() {
         try {
-          const savedTheme = localStorage.getItem('currentTheme') || 'light';
+          const savedTheme = localStorage.getItem('currentTheme');
+          const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          const themeToApply = savedTheme || systemTheme;
           const observer = new MutationObserver(function() {
             if (document.body) {
               document.body.classList.add('themed');
-              document.body.setAttribute('data-theme', savedTheme);
+              document.body.setAttribute('data-theme', themeToApply);
               observer.disconnect();
             }
           });
