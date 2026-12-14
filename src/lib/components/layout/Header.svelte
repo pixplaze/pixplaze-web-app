@@ -44,7 +44,7 @@
   .header {
     display: flex;
     justify-content: space-between;
-    height: var(--ui-size-block);
+    min-height: var(--ui-size-block);
     background-color: var(--color-ui-primary);
   }
 

@@ -15,6 +15,8 @@ import {app} from "#scripts/app.svelte.js";
     z-index: 2;
 
     background-color: var(--color-ui-foreground);
+
+    grid-area: status;
   }
 
   .blur {

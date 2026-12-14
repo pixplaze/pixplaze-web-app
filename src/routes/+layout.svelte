@@ -88,22 +88,15 @@
 </div>
 
 <style>
-  /*
-    Прокручивается окно (а не внутренний контейнер): так SvelteKit сам восстанавливает
-    позицию при навигации, а на iOS работают сворачивание адресной строки и тап по статус-бару.
-    Header и aside не прокручиваются за счёт sticky.
-  */
   #layout {
     min-height: var(--ui-page-height);
 
-    padding-top: var(--ui-page-top);
-    padding-bottom: var(--ui-page-bottom);
-
     display: grid;
-    /* minmax(0, 1fr), а не 1fr (= minmax(auto, 1fr)): колонка main не растягивается
-       по ширине содержимого и не выталкивает страницу за окно при открытой панели */
+
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows:  var(--ui-page-top)
+                         minmax(var(--ui-page-height), auto)
+                         auto;
 
     grid-template-areas: 'header header'
                          'aside  main'
@@ -125,18 +118,9 @@
 
     min-height: var(--ui-page-header);
     /*background-color: #42A021;*/
-    grid-area: header;
+    /*grid-area: header;*/
   }
 
-  /*
-    Десктоп — «push»: aside делит грид с main. Анимируем ширину 0 → 300px,
-    что сдвигает и сжимает main вправо. Сам контент (.aside-host) фиксированной
-    ширины и выезжает через transform (композитор) — не сжимается и не искажается.
-
-    sticky + height: панель ровно в высоту экрана минус хедер и НЕ скроллится со
-    страницей. sticky оставляет aside в потоке грид-колонкой, поэтому push сохраняется
-    (в отличие от position: fixed, который бы схлопнул колонку).
-  */
   aside {
     grid-area: aside;
     position: sticky;
@@ -199,16 +183,9 @@
     content: "";
     background-color: #444444;
     grid-area: footer;
-    /*padding-top: 160px;*/
   }
 
   :global {
-    /*
-      overflow-x только на html и clip, а не hidden: hidden на body сделал бы body
-      отдельным контейнером прокрутки, и window.scrollY (а с ним восстановление
-      прокрутки SvelteKit) перестал бы работать.
-      scrollbar-gutter: место под полосу прокрутки зарезервировано — контент не прыгает.
-    */
     html {
       overflow-x: clip;
       overscroll-behavior-x: none;
@@ -231,8 +208,13 @@
     /* aside здесь fixed и в грид не входит; header — последней строкой, залипает снизу */
     #layout {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1fr auto auto;
-      grid-template-areas: 'main'
+      grid-template-rows: var(--ui-page-top)
+                          minmax(var(--ui-page-height), auto)
+                          auto
+                          var(--ui-page-bottom);
+
+      grid-template-areas: 'status'
+                           'main'
                            'footer'
                            'header';
     }

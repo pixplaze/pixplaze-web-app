@@ -74,6 +74,7 @@
     height: var(--ui-size-block);
     box-sizing: content-box;
     border-right: 2px solid var(--color-ui-border);
+    flex-shrink: 0;
   }
 
   .server-name {
