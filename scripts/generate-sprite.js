@@ -48,34 +48,14 @@ function buildSprite(files, {prefix, size}) {
 
     content = optimize(content, {
       multipass: true,
-      // plugins: [
-      //   "preset-default",
-      //   {
-      //     name: "removeViewBox",
-      //     active: false // важно оставить viewBox
-      //   },
-      //   {
-      //     name: "cleanupIds",
-      //     active: false // не ломаем id
-      //   }
-      // ],
       plugins: [
         {
           name: 'preset-default',
           params: {
             overrides: {
               cleanupIds: false,
-              // removeViewBox: false,
-
               collapseGroups: false,
-              convertTransform: false,
-
-              // 3. Дополнительно (из прошлых шагов)
-              // minifyStyles: false,
-              inlineStyles: false,
-
-              // Запрещает объединять пути (иначе детали лодки сольются в один <path>)
-              // mergePaths: false
+              convertTransform: false
             },
           },
         },
@@ -88,26 +68,13 @@ function buildSprite(files, {prefix, size}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n${symbols}</svg>`;
 }
 
-const iconsDirPath = path.resolve('resources/icons');
-const iconSpritePath = path.resolve('static/icons/sprite.svg');
-const iconFilePaths = getFilesFromDir(iconsDirPath);
-const iconSprite = buildSprite(iconFilePaths, {});
+export function generateSprite(input, output, name, options = {}) {
+  const inputDirPath = path.resolve(input);
+  const outputSvgPath = path.resolve(output);
 
-fs.writeFileSync(iconSpritePath, iconSprite);
-console.log('Icon sprite generated:', iconSpritePath);
+  const filePaths = getFilesFromDir(inputDirPath);
+  const spriteSvg = buildSprite(filePaths, options);
 
-const imageDirPath = path.resolve('resources/images');
-const imageSpritePath = path.resolve('static/images/sprite.svg');
-const imagesFilePaths = getFilesFromDir(imageDirPath);
-const imageSprite = buildSprite(imagesFilePaths, {size: 48});
-
-fs.writeFileSync(imageSpritePath, imageSprite);
-console.log('Image sprite generated:', imageSpritePath);
-
-const artDirPath = path.resolve('resources/arts');
-const artSpritePath = path.resolve('static/arts/sprite.svg');
-const artsFilePaths = getFilesFromDir(artDirPath);
-const artSprite = buildSprite(artsFilePaths, {});
-
-fs.writeFileSync(artSpritePath, artSprite);
-console.log('Arts sprite generated:', artSpritePath);
+  fs.writeFileSync(outputSvgPath, spriteSvg);
+  console.log(name + ' sprite generated:', output);
+}
