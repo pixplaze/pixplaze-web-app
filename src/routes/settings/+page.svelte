@@ -1,6 +1,6 @@
 <script>
     import Delimiter from "#ui/Delimiter.svelte";
-    import PushNotifications from "#components/PushNotifications.svelte";
+    import PushNotificationsSettings from "#components/PushNotificationsSettings.svelte";
     import Checkbox from "#ui/inputs/Checkbox.svelte";
     import {currentUser} from "#scripts/user.svelte.js";
     import {profilesApi} from "#api/profiles.api.js";
@@ -34,4 +34,4 @@
     </Checkbox>
 </section>
 
-<PushNotifications/>
+<PushNotificationsSettings/>

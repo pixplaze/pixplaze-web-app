@@ -48,11 +48,10 @@ export class PushNotifications {
   #loading = $state(false);
 
   constructor() {
-    this.currentState().then(state => this.#state = state);
-    this.synchronize();
-    $effect.root(() => {
-      $inspect('this.#state:', this.#state);
-    })
+    this.currentState().then(state => {
+      this.#state = state;
+      return this.synchronize();
+    });
   }
 
   get state() {
@@ -64,7 +63,7 @@ export class PushNotifications {
   }
 
   get isEnabled() {
-    return this.#state === PushNotificationsState.SUBSCRIBED && this.isSubscribed();
+    return (this.#state === PushNotificationsState.SUBSCRIBED || this.#state === PushNotificationsState.MISCONFIGURED);
   }
 
   get isInstallationRequired() {
@@ -104,10 +103,14 @@ export class PushNotifications {
   }
 
   async requestPushPermission() {
-    const answer = await Notification.requestPermission();
+    let permission = Notification.permission;
 
-    if (answer === 'granted') return PushNotificationsState.PERMISSION_GRANTED;
-    if (answer === 'denied') return PushNotificationsState.PERMISSION_DENIED;
+    if (this.isPermissionDefault) {
+      permission = await Notification.requestPermission();
+    }
+
+    if (permission === 'granted') return PushNotificationsState.PERMISSION_GRANTED;
+    if (permission === 'denied') return PushNotificationsState.PERMISSION_DENIED;
 
     return PushNotificationsState.PERMISSION_CANCELLED;
   }
@@ -140,10 +143,10 @@ export class PushNotifications {
     return PushNotificationsState.CHECKING;
   }
 
-  synchronize() {
+  async synchronize() {
     if (!IS_PUSH_SUPPORTED) return;
     if (!this.isPermissionGranted) return;
-    if (!isTimestampExpired(LAST_SYNCHRONIZATION_TIME_KEY) && !this.isSubscribed()) return;
+    if (!isTimestampExpired(LAST_SYNCHRONIZATION_TIME_KEY) && !await this.isSubscribed()) return;
 
     this.subscribe()
       .then(state => {
@@ -190,7 +193,10 @@ export class PushNotifications {
       .then(state => {
         if (state !== PushNotificationsState.SUBSCRIBED) {
           appNotifications.warning(PushNotificationsStateMessages[state]);
+          this.#state = state;
+          return;
         }
+
         this.#state = state;
         appNotifications.info(PushNotificationsStateMessages[state]);
       })

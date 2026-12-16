@@ -8,12 +8,17 @@ const CACHE_NAME = `${CACHE_PREFIX}${version}`;
 const OFFLINE_URL = new URL('/offline', self.registration.scope).toString();
 const ENV_URL = new URL('_app/env.js', self.registration.scope).toString();
 
+function isSystemFile(url) {
+  const pathname = new URL(url, self.location.origin).pathname;
+  return /(?:^|\/)(?:\.DS_Store|Thumbs\.db|desktop\.ini)$/.test(pathname);
+}
+
 const PRECACHE_URLS = [
   ...immutable.map(({ path }) => new URL(path, self.registration.scope).toString()),
   ...assets.map(({ path }) => new URL(path, self.registration.scope).toString()),
   OFFLINE_URL,
   ENV_URL
-].filter((url, index, all) => all.indexOf(url) === index);
+].filter((url, index, all) => all.indexOf(url) === index && !isSystemFile(url));
 
 const PRECACHED_PATHS = new Set(PRECACHE_URLS.map((url) => new URL(url).pathname));
 
@@ -28,7 +33,6 @@ self.addEventListener('install', (event) => {
     await cache.addAll(PRECACHE_URLS);
   })());
 });
-
 // Cleanup old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {

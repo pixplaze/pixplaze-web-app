@@ -1,13 +1,8 @@
 <script>
-  import {onMount} from 'svelte';
-  import {
-    pushNotifications,
-    PushNotificationsState, PushNotificationsStateMessages
-  } from '#scripts/pushNotifications.svelte.js';
-  import Delimiter from "#ui/Delimiter.svelte";
-  import ButtonIcon from "#ui/buttons/ButtonIcon.svelte";
+  import {pushNotifications, PushNotificationsStateMessages} from '#scripts/pushNotifications.svelte.js';
+  import Delimiter from '#ui/Delimiter.svelte';
+  import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
 
-  let state = $state({ kind: PushNotificationsState.CHECKING });
   let busy = $state(false);
   let message = $derived(PushNotificationsStateMessages[pushNotifications.state]);
   let isError = $state(false);
