@@ -5,7 +5,7 @@
     names=[name],
     frame,
     classes = [],
-    size = 'var(--ui-size-block)',
+    size,
     width = size,
     height = size
   } = $props();

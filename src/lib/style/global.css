@@ -10,8 +10,13 @@
   background: var(--color-text-selection);
 }
 
-body {
-  background-color: var(--color-ui-secondary);
+body.themed {
+  --theme-transion: background-color .2s ease-in-out;
+  background-color: var(--color-ui-foreground);
+}
+
+body.ready {
+  transition: var(--theme-transion);
 }
 
 div, button, input, label, span, a, p {
@@ -21,7 +26,7 @@ div, button, input, label, span, a, p {
 }
 
 h1, h2, h3, button, input, label {
-  font-family: "Minecraft", "Arial", "sans-serif";
+  font-family: var(--ui-font-headline), sans-serif;
   color: var(--color-text-primary);
 }
 
@@ -45,4 +50,21 @@ h2 {
 
 .debug {
   /* outline: red 1px solid; */
+}
+
+.pane {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+}
+
+.lined {
+  &.t {
+    padding-top: var(--ui-spacing);
+  }
+  >* {
+    margin-bottom: var(--ui-spacing);
+  }
+  >*:last-child {
+    margin-bottom: 0;
+  }
 }

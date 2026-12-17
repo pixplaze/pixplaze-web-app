@@ -6,6 +6,9 @@
   import {onMount} from "svelte";
   import {DeviceConsentFlow} from "#components/auth/DeviceConsent.svelte.js";
   import {createNotice, LEVEL} from "#util/notice.util.js";
+  import {plain} from '#util/minecraft.util.js';
+  import {yesNo} from "#util/lang.util.js";
+  import ImagePlaceholder from "#ui/placeholders/ImagePlaceholder.svelte";
 
   /**
    * Согласие device-flow (RFC 8628, §5.3–5.4 гайда): по `userCode` загружает, что именно
@@ -22,7 +25,7 @@
   // svelte-ignore state_referenced_locally
   const consent = new DeviceConsentFlow(userCode);
   const info = $derived(consent.info);
-  const busy = $derived(consent.busy);
+  const loading = $derived(consent.loading);
   const done = $derived(consent.done);
   const failed = $derived(consent.failed);
   const linkedToAnotherProfile = $derived(consent.linkedToAnotherProfile);
@@ -43,7 +46,7 @@
     if (failed) {
       return [{level: 'error', message: 'Не удалось подтвердить вход устройства. Попробуйте снова.'}];
     }
-    if (busy) {
+    if (loading) {
       return [{level: 'info', message: 'Подтверждаем вход устройства…'}];
     }
     return [];
@@ -68,8 +71,6 @@
 
   // Пары «поле → значение» для отображения (только непустые, без секретов).
   // Коды форматирования Minecraft (§a, §l…) в MOTD — для строки без оформления.
-  const plain = (text) => typeof text === 'string' ? text.replace(/§[0-9a-fk-orx]/gi, '').trim() : text;
-  const yesNo = (value) => value === undefined || value === null ? undefined : (value ? 'да' : 'нет');
   const rows = $derived([
     ['Сервер', details.name ?? details.server],
     ['Хост', details.host],
@@ -100,7 +101,7 @@
     if (failed) {
       return [createNotice('Не удалось обработать запрос. Попробуйте снова.', LEVEL.ERROR)];
     }
-    if (busy) {
+    if (loading) {
       return [createNotice('Отправляем решение…', LEVEL.INFO)];
     }
     if (done === 'approved') {
@@ -129,12 +130,7 @@
   <Delimiter value={title}/>
 
   <div class="device-subject">
-    {#if imageSrc}
-      <img class="device-image"
-           class:pixelated={isPixelated}
-           src={imageSrc}
-           alt="Изображение субъекта запроса"/>
-    {/if}
+    <ImagePlaceholder image={imageBase64} placeholder="head" classes="device-image"/>
 
     <dl class="device-details">
       {#each rows as [label, value] (label)}
@@ -152,8 +148,8 @@
 
   {#if !isDecided}
     <div class="device-actions content-line">
-      <Button onclick={onAllow} disabled={busy}>Разрешить</Button>
-      <Button onclick={onDeny} disabled={busy} classes="deny">Запретить</Button>
+      <Button onclick={onAllow} disabled={loading}>Разрешить</Button>
+      <Button onclick={onDeny} disabled={loading} classes="deny">Запретить</Button>
     </div>
   {/if}
 </div>
@@ -168,20 +164,21 @@
     display: flex;
     gap: var(--ui-spacing);
     align-items: flex-start;
-  }
 
-  .device-image {
-    width: 64px;
-    height: 64px;
-    flex: 0 0 auto;
-    object-fit: contain;
-    border: var(--ui-size-border) solid var(--color-ui-border);
-    background-color: var(--color-ui-secondary);
-  }
+    :global(.device-image) {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 auto;
+      object-fit: contain;
+      border: var(--ui-size-border) solid var(--color-ui-border);
+      /*background-color: var(--color-ui-secondary);*/
+      color: black;
+    }
 
-  /* Голова скина Minecraft — пиксель-арт, без сглаживания при масштабировании. */
-  .device-image.pixelated {
-    image-rendering: pixelated;
+    /* Голова скина Minecraft — пиксель-арт, без сглаживания при масштабировании. */
+    :global(.device-image.pixelated) {
+      image-rendering: pixelated;
+    }
   }
 
   .device-details {

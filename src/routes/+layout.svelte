@@ -1,16 +1,21 @@
 <script>
-  import {ui} from '#scripts/ui.svelte.js';
+  import {app} from '#scripts/app.svelte.js';
   import {navigation} from '#scripts/navigation.js';
   import {auth} from '#scripts/auth.svelte.js';
   import {page} from '$app/state';
   import {ROUTES} from '#scripts/routes.js';
   import {activeServer} from '#scripts/activeServer.svelte.js';
   import Header from '#components/layout/Header.svelte';
-  import FavoriteServerList from '#components/servers/FavoriteServerList.svelte';
   import Sidebar from '#components/layout/Sidebar.svelte';
   import Backdrop from '#ui/Backdrop.svelte';
-  import AppNotifications from '#components/layout/AppNotifications.svelte';
+  import ActivityBar from '#components/layout/ActivityBar.svelte';
+  import InstallAppPopover from '#components/InstallAppPopover.svelte';
+  import UpdateAppPopover from '#components/UpdateAppPopover.svelte';
+  import DeviceConsentPopover from '#components/DeviceConsentPopover.svelte';
+  import PushNotificationsPopover from '#components/PushNotificationsPopover.svelte';
   import '#lib/style/global.css';
+  import DeviceStatusArea from "#ui/DeviceStatusArea.svelte";
+  import {browser} from "$app/env";
 
   const {children} = $props();
 
@@ -18,41 +23,39 @@
   const FULLSCREEN_ROUTES = [ROUTES.serversChat(''), ROUTES.serversMap(''), ROUTES.serversConsole('')];
   const fullscreen = $derived(FULLSCREEN_ROUTES.includes(page.url.pathname.replace(/\d/, '')));
 
-  const onButtonAside = () => ui.toggleAside();
+  const onButtonAside = () => app.toggleAside();
   const onButtonConsole = () => {
-    ui.minimize();
+    app.minimize();
     navigation.goToServersConsole(activeServer.server?.id)
   };
   const onButtonMap = () => {
-    ui.minimize();
+    app.minimize();
     navigation.goToServersMap(activeServer.server?.id);
   }
   const onButtonSearch = () => {
-    ui.minimize();
+    app.minimize();
     navigation.goToServersList();
   }
   const onButtonChat = () => {
-    ui.minimize();
+    app.minimize();
     navigation.goToServersChat(activeServer.server?.id);
   }
-  const onButtonFavorite = () => ui.toggleFavorites();
+  const onButtonFavorite = () => app.toggleFavorites();
 
-  const onButtonProfile = () => {}
-  const onButtonLanguage = () => {}
-  const onButtonSettings = () => {}
-  const onButtonHelp = () => {}
+  setTimeout(() => {
+    if (browser) document.body.classList.add('ready');
+  }, 1000);
 
-  /*
-    Реактивный guard: один на всё приложение. Срабатывает только когда нет валидного
-    токена (accessToken пуст) и мы не на странице авторизации. Успешный refresh меняет
-    токен old → new, не обнуляя его, поэтому ротация редирект не вызывает.
-  */
   $effect(() => {
     navigation.enforceAuth(page.url.pathname, page.url.search);
+    return () => {
+      if (browser) document.body.classList.remove('ready');
+    }
   });
 </script>
 
-<div id="layout" class={`container themed ${ui.theme}`} class:fullscreen>
+<div id="layout" class={`container`} class:fullscreen>
+  <DeviceStatusArea/>
   <header>
     <Header {onButtonAside}
             {onButtonConsole}
@@ -62,21 +65,16 @@
             {onButtonFavorite}
             showFavorite={auth.isAuthenticated}
     />
-    {#if auth.isAuthenticated}
-      <div class="favorite-servers-menu debug">
-        <div class="favorite-servers" class:expanded={ui.isFavoritesExpanded}>
-          <FavoriteServerList expanded={ui.isFavoritesExpanded}/>
-        </div>
-      </div>
-    {/if}
-    <AppNotifications/>
+    <ActivityBar>
+      <InstallAppPopover/>
+      <UpdateAppPopover/>
+      <PushNotificationsPopover/>
+      <DeviceConsentPopover/>
+    </ActivityBar>
   </header>
-  <aside class:expanded={ui.isAsideExpanded} class="debug">
+  <aside class:expanded={app.isAsideExpanded} class="debug">
     <div class="aside-host">
-      <Sidebar {onButtonProfile}
-               {onButtonLanguage}
-               {onButtonSettings}
-               {onButtonHelp}/>
+      <Sidebar/>
     </div>
   </aside>
   <main>
@@ -90,101 +88,57 @@
 </div>
 
 <style>
-  /*
-    Прокручивается окно (а не внутренний контейнер): так SvelteKit сам восстанавливает
-    позицию при навигации, а на iOS работают сворачивание адресной строки и тап по статус-бару.
-    Header и aside не прокручиваются за счёт sticky.
-  */
   #layout {
-    min-height: 100dvh;
+    min-height: var(--ui-page-height);
+
     display: grid;
-    /* minmax(0, 1fr), а не 1fr (= minmax(auto, 1fr)): колонка main не растягивается
-       по ширине содержимого и не выталкивает страницу за окно при открытой панели */
+
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows:  var(--ui-page-top)
+                         minmax(var(--ui-page-height), auto)
+                         auto;
 
     grid-template-areas: 'header header'
                          'aside  main'
                          'footer footer';
-
-    background-color: var(--color-ui-foreground);
   }
 
   /* sticky, а не fixed: header остаётся в гриде и сам занимает место — без компенсирующих padding */
   header {
-    position: sticky;
+    display: flex;
+
+    flex-direction: column;
+    position: fixed;
+
     top: 0;
+    left: 0;
+    right: 0;
 
     z-index: 3;
 
-    min-height: var(--ui-size-block);
-    background-color: #42A021;
-    grid-area: header;
+    min-height: var(--ui-page-header);
+    /*background-color: #42A021;*/
+    /*grid-area: header;*/
   }
 
-  .favorite-servers-menu {
-    overflow: hidden;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    max-height: calc(10 * var(--ui-size-block));
-
-    padding: 0 0 var(--ui-size-shadow);
-    margin: 0 0 calc(-1 * var(--ui-size-shadow));
-  }
-
-  .favorite-servers {
-    /*position: fixed;*/
-    /*z-index: -1;*/
-    /*top: var(--ui-size-block);*/
-    /*bottom: auto;*/
-    width: 100%;
-    max-height: calc(10 * var(--ui-size-block));
-
-    overflow-y: auto;
-    background-color: var(--color-ui-secondary);
-    box-shadow: 0 var(--ui-size-shadow) 0 0 var(--color-ui-shadow);
-
-    will-change: transform;
-  }
-
-  .favorite-servers {
-    display: none;
-  }
-
-  .favorite-servers.expanded {
-    animation: favorite-servers-animation .2s;
-    display: block;
-  }
-
-  @keyframes favorite-servers-animation {
-    0% {opacity: 0; transform: translateY(-100%) }
-    0% {opacity: 0 }
-    100% {opacity: 100%; transform: translateY(0) }
-  }
-
-  /*
-    Десктоп — «push»: aside делит грид с main. Анимируем ширину 0 → 300px,
-    что сдвигает и сжимает main вправо. Сам контент (.aside-host) фиксированной
-    ширины и выезжает через transform (композитор) — не сжимается и не искажается.
-
-    sticky + height: панель ровно в высоту экрана минус хедер и НЕ скроллится со
-    страницей. sticky оставляет aside в потоке грид-колонкой, поэтому push сохраняется
-    (в отличие от position: fixed, который бы схлопнул колонку).
-  */
   aside {
     grid-area: aside;
     position: sticky;
-    top: var(--ui-size-block);
+
     z-index: 2;
     align-self: start;
-    height: calc(100dvh - var(--ui-size-block));
+
+    top: var(--ui-page-top);
+    bottom: var(--ui-page-bottom);
+
+    height: var(--ui-page-height);
+    width: 0;
 
     overflow: hidden;
-    width: 0;
     will-change: width;
-    transition: width .3s ease;
+    transition: width .3s ease, var(--theme-transion);
+
+    background-color: var(--color-ui-foreground);
   }
 
   aside.expanded {
@@ -197,8 +151,6 @@
     overflow-y: auto;
     /* прокрутка панели не перетекает на страницу */
     overscroll-behavior: contain;
-
-    background-color: var(--color-ui-foreground);
 
     transform: translateX(-100%);
     will-change: transform;
@@ -231,26 +183,13 @@
     content: "";
     background-color: #444444;
     grid-area: footer;
-    /*padding-top: 160px;*/
   }
 
   :global {
-    /*
-      overflow-x только на html и clip, а не hidden: hidden на body сделал бы body
-      отдельным контейнером прокрутки, и window.scrollY (а с ним восстановление
-      прокрутки SvelteKit) перестал бы работать.
-      scrollbar-gutter: место под полосу прокрутки зарезервировано — контент не прыгает.
-    */
     html {
       overflow-x: clip;
       overscroll-behavior-x: none;
       /*scrollbar-gutter: stable;*/
-    }
-
-    /* Полноэкранные страницы ровно в высоту экрана: прокрутка и пустой жёлоб под неё не нужны */
-    html:has(#layout.fullscreen) {
-      overflow: hidden;
-      scrollbar-gutter: auto;
     }
 
     section {
@@ -263,8 +202,13 @@
     /* aside здесь fixed и в грид не входит; header — последней строкой, залипает снизу */
     #layout {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1fr auto auto;
-      grid-template-areas: 'main'
+      grid-template-rows: var(--ui-page-top)
+                          minmax(var(--ui-page-height), auto)
+                          auto
+                          var(--ui-page-bottom);
+
+      grid-template-areas: 'status'
+                           'main'
                            'footer'
                            'header';
     }
@@ -272,32 +216,17 @@
     header {
       top: auto;
       bottom: 0;
-    }
 
-    .favorite-servers-menu {
-      top: auto;
-      bottom: 100%;
-
-      padding: var(--ui-size-shadow) 0 0;
-      margin: calc(-1 * var(--ui-size-shadow)) 0 0;
-    }
-
-    .favorite-servers {
-      box-shadow: 0 calc(-1 *var(--ui-size-shadow)) 0 0 var(--color-ui-shadow);
-    }
-
-    @keyframes favorite-servers-animation {
-      0% {opacity: 0; transform: translateY(100%) }
-      0% {opacity: 0 }
-      100% {opacity: 100%; transform: translateY(0) }
+      flex-direction: column-reverse;
     }
 
     aside {
       position: fixed;
-      top: 0;
-      bottom: var(--ui-size-block);
+
+      top: var(--ui-page-top);
+      bottom: var(--ui-page-bottom);
+
       left: 0;
-      z-index: 3;
 
       width: 0;
     }
@@ -319,7 +248,6 @@
       section {
         padding-left: 10px;
         padding-right: 10px;
-        /*width: 100%;*/
       }
     }
   }

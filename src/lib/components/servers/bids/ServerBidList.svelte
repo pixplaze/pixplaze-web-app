@@ -21,7 +21,7 @@
       : '';
 </script>
 
-<ul class="bid-list">
+<ul class="bid-list lined">
   {#each bids as bid (bid.id)}
     <li class="ui box bid">
       <div class="bid-head">
@@ -60,9 +60,6 @@
   .bid-list {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-spacing);
-    padding: 0;
-    margin: 0;
     list-style: none;
   }
 

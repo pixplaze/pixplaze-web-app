@@ -1,17 +1,17 @@
 <script>
-  import Rating from '#ui/indicators/Rating.svelte';
-  import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
-  import MinecraftText from '#ui/text/MinecraftText.svelte';
+  import {temp} from '#scripts/mixins/temp.svelte.js';
   import {copyToClipboard} from '#util/dom.util.js';
   import {createDistinctDebounce} from '#util/debounce.util.js';
   import {navigation} from '#scripts/navigation.js';
   import {serversApi} from '#api/servers.api.js';
-  import {notifications} from '#scripts/notifications.svelte.js';
+  import {appNotifications} from '#scripts/appNotifications.svelte.js';
+  import Rating from '#ui/indicators/Rating.svelte';
+  import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
   import AlternatingText from '#ui/text/AlternatingText.svelte';
-  import ServerIcon from '#components/servers/ServerIcon.svelte';
-  import ServerState from "#components/servers/ServerStatus.svelte";
-  import {temp} from "#scripts/mixins/temp.svelte.js";
-  import ServerMotd from "#components/servers/ServerMotd.svelte";
+  import ServerState from '#components/servers/ServerStatus.svelte';
+  import ServerMotd from '#components/servers/ServerMotd.svelte';
+  import Icon from '#ui/Icon.svelte';
+  import ImagePlaceholder from '#ui/placeholders/ImagePlaceholder.svelte';
 
   /**
    * favorite — сервер в избранном; null — избранное недоступно (гость), звезда скрыта.
@@ -40,22 +40,21 @@
   const onVoted = (rating) => {
     rateServer.run(rating).catch((e) => {
       if (e.name !== 'AbortError') {
-        notifications.error('Вы не можете голосовать за этот сервер!');
+        appNotifications.error('Вы не можете голосовать за этот сервер!');
       }
     });
   };
-
-  // $effect(() => {
-  //   if (server.name === 'MineDest') {
-  //     console.log(server);
-  //   }
-  // });
 
   </script>
 
 <div class="server-card">
   <div class="ui box server-card-box" class:integrated={server.state.integrationStatus === 'PLUGIN'}>
-    <ServerIcon src={server.image} alt="Server Icon" framed/>
+    {#if server.state.status !== 'ONLINE'}
+      <span title="Сервер недоступен!" class="status-info status">
+        <Icon icon="warning-filled"/>
+      </span>
+    {/if}
+    <ImagePlaceholder image={server.image} placeholder="pack" classes="server-icon framed"/>
     <div class="server-info">
       <div class="description">
         <!-- Название и игровой адрес сменяют друг друга; адреса нет — только название -->
@@ -108,6 +107,23 @@
     color: var(--color-text-primary);
 
     cursor: pointer;
+
+    /* :global — у заглушки корень рендерит Icon, scoped-класс на его svg не попадает */
+    :global(.server-icon) {
+      --server-icon-border: 0px;
+      box-sizing: border-box;
+      flex: 0 0 var(--server-icon-size, var(--ui-size-block));
+      width: var(--server-icon-size, var(--ui-size-block));
+      height: var(--server-icon-size, var(--ui-size-block));
+      margin: calc(-1 * var(--ui-size-border));
+    }
+
+    /* Icon берёт размер из --icon-size; значок обычного размера центрируется отступами внутри рамки */
+    :global(.server-icon.placeholder) {
+      --icon-size: var(--server-icon-size, var(--ui-size-block));
+      padding: calc((var(--server-icon-size, var(--ui-size-block)) - var(--ui-size-icon)) / 2 - var(--server-icon-border));
+      color: var(--color-ui-shadow, #EEEEEE);
+    }
   }
 
   .server-card:hover {
@@ -125,7 +141,7 @@
     display: flex;
     height: 100%;
     padding-bottom: var(--ui-size-shadow);
-    border-left: none;
+    border-left: var(--ui-size-border) solid var(--color-ui-border1);
     box-shadow: inset 0 calc(-1 * var(--ui-size-shadow)) 0 0 var(--color-ui-shadow);
   }
 
@@ -154,6 +170,29 @@
     /*border: var(--ui-size-border) solid var(--color-ui-border);*/
 
     color: var(--color-text-secondary);
+  }
+
+  .status-info.status {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: var(--ui-size-block);
+    height: var(--ui-size-block);
+
+    color: var(--color-red-main);
+
+    animation: blink 2s ease-out infinite;
+  }
+
+  @keyframes blink {
+    0% {opacity: 100%}
+    80% {opacity: 100%}
+    95% {opacity: 50%}
   }
 
   :global {
@@ -211,14 +250,6 @@
 
         color: inherit;
       }
-
-      .server-status > span {
-        padding-right: 0;
-      }
-    }
-
-    .server-status .icon {
-      margin-right: 10px;
     }
 
     .slot.primary {

@@ -8,6 +8,8 @@
   import {currentUser} from '#scripts/user.svelte.js';
   import {permissions} from '#scripts/permissions.svelte.js';
   import {ServerBids} from '#components/servers/bids/ServerBids.svelte.js';
+    import ButtonSwitcher from '#lib/components/ui/buttons/ButtonSwitcher.svelte';
+  import ButtonIcon from "#ui/buttons/ButtonIcon.svelte";
 
   // Вид выбирается по праву: кто одобряет заявки — все заявки с решениями, остальные — свои.
   const user = $derived(currentUser.value);
@@ -21,17 +23,17 @@
   });
 </script>
 
-<section class="bids-pane">
+<section class="bids-pane lined">
   <h1>{isAdmin ? 'Заявки серверов' : 'Мои заявки'}</h1>
   <Button onclick={() => bids.toggleForm()}>{bids.formOpen ? 'Скрыть форму' : 'Подать заявку'}</Button>
   {#if bids.formOpen}
     <ServerBidForm onSubmit={() => bids.load()}/>
   {/if}
   {#if isAdmin}
-    <div class="bids-filter">
-      <Radio id="bids-pending" bind:group={bids.filter} value="PENDING">Открытые</Radio>
-      <Radio id="bids-all" bind:group={bids.filter} value="ALL">Все</Radio>
-    </div>
+    <ButtonSwitcher bind:mode={bids.filter}>
+      <Button data-id="PENDING">Открытые</Button>
+      <Button data-id="ALL">Все</Button>
+    </ButtonSwitcher>
   {/if}
   <Notice bind:notices={bids.notices} onClose={() => bids.notices = []}/>
   {#if bids.loading}

@@ -1,5 +1,5 @@
 import {friendsApi} from '#api/friends.api.js';
-import {notifications} from '#scripts/notifications.svelte.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 import {friends} from '#scripts/friends.svelte.js';
 import {createDebounce} from '#util/debounce.util.js';
 
@@ -87,7 +87,7 @@ export class FriendsPanel {
           // Отменённый устаревший запрос (ввод продолжился) — не ошибка
           if (e.name === 'AbortError' || this.#query !== query) return;
           this.searching = false;
-          notifications.error('Не удалось найти профили');
+          appNotifications.error('Не удалось найти профили');
         });
   }
 }

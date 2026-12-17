@@ -9,7 +9,6 @@
   import DeviceAuthorization from '#components/auth/DeviceAuthorization.svelte';
   import Delimiter from '#ui/Delimiter.svelte';
   import ButtonSwitcher from "#ui/buttons/ButtonSwitcher.svelte";
-  import {onMount} from 'svelte';
   import {goto} from "$app/navigation";
 
   let mode = $state(page.params.mode);
@@ -19,14 +18,12 @@
 
   const showSignIn = $derived(mode === 'sign-in');
   const showSignUp = $derived(mode === 'sign-up');
-
-  onMount(() => {
+  $effect(() => {
     if (auth.isAuthenticated && userCode) {
       navigation.goTo(`${ROUTES.profile}${page.url.search}`);
+      return;
     }
-  })
 
-  $effect(() => {
     const newUrl = new URL(page.url);
     newUrl.pathname = ROUTES.auth(mode);
     goto(newUrl, {
@@ -56,25 +53,25 @@
   };
 </script>
 
-<div class="auth">
+<div class="auth lined">
   {#if showSignIn}
-    <section class="auth-pane form sign-in">
+    <section class="pane form sign-in">
       <SignInForm onSubmit={onSignIn}/>
     </section>
   {/if}
   {#if showSignIn}
-    <section class="auth-pane redirect">
+    <section class="pane redirect">
       <Delimiter value="или" classes="content-line"/>
       <DeviceAuthorization {onAuthorized}/>
     </section>
   {/if}
   {#if showSignUp}
-    <section class="auth-pane form sign-up">
+    <section class="pane form sign-up">
       <SignUpForm {inviteCode} onSubmit={onSignUp}/>
     </section>
   {/if}
 </div>
-<section class="auth-pane">
+<section class="pane lined t">
   <Delimiter value="или" classes="content-line"/>
   <ButtonSwitcher bind:mode>
     <Button title="Переключить режим на вход"
@@ -92,21 +89,6 @@
     justify-content: center;
     align-items: flex-start;
     padding-top: var(--ui-spacing);
-    /*padding-bottom: calc(2 * var(--ui-spacing));*/
-  }
-
-  .auth-pane {
-    flex: 1 1 auto;
-    box-sizing: border-box;
-    margin-bottom: var(--ui-spacing);
-  }
-
-  .auth-pane:last-child {
-    margin-bottom: 0;
-  }
-
-  .auth-pane.form {
-    margin-bottom: var(--ui-spacing);
   }
 
   .redirect {

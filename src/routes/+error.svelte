@@ -1,7 +1,6 @@
 <script>
   import {page} from '$app/state';
-  import ArtEnderman404 from '#components/arts/ArtEnderman404.svelte';
-  import ArtAlex500 from '#components/arts/ArtAlex500.svelte';
+  import Art from '#components/arts/Art.svelte';
 
   console.error(page.error);
   const getMessageByCode = c => {
@@ -12,32 +11,28 @@
   }
 </script>
 
-<div class="error">
-  <section id="art">
-    {#if page.status === 404}
-      <ArtEnderman404/>
-    {:else if page.status >= 500}
-      <ArtAlex500/>
-    {:else}
-      <p>Неизвестная ошибка!</p>
-    {/if}
-  </section>
-  <section id="error">
-    <div class="desctiption">
-      <h1>{page.status}</h1>
-      <p>{getMessageByCode(page.status)}</p>
-    </div>
-  </section>
-</div>
+<section id="error" class="lined">
+  {#if page.status === 404}
+    <Art name="art-enderman-404" width="224px" height="248px"/>
+  {:else if page.status >= 500}
+    <Art name="art-alex-500" width="392px" height="168px"/>
+  {:else}
+    <p>Неизвестная ошибка!</p>
+  {/if}
+  <div class="desctiption">
+    <h1>{page.status}</h1>
+    <p>{getMessageByCode(page.status)}</p>
+  </div>
+</section>
 
 <style>
-  section:last-child {
-    padding-bottom: 80px;
-  }
-  section {
+  #error {
+    height: 100%;
     display: flex;
+    flex-direction: column;
     text-align: center;
     justify-content: center;
+    align-items: center;
   }
 
   h1 {
@@ -46,5 +41,6 @@
 
   p {
     padding-top: var(--ui-padding);
+    font-family: var(--ui-font-headline), sans-serif;
   }
 </style>

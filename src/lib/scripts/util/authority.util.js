@@ -1,4 +1,4 @@
-const role = {
+export const role = {
   USER: {name: 'USER', code: 'RUSR'},
   ADMIN: {name: 'ADMIN', code: 'RADM'},
   SYSTEM: {name: 'SYSTEM', code: 'RSYS'},
@@ -34,7 +34,7 @@ const role = {
   }
 }
 
-const source = {
+export const source = {
   APPLICATION_AUTHORIZED_DEVICE: 'AAD',
   MINECRAFT_AUTHORIZED_DEVICE: 'MAD',
   NOT_AUTHORIZED_DEVICE: 'NAD',
@@ -56,7 +56,7 @@ const source = {
       default:
         return source.NOT_AUTHORIZED_DEVICE;
     }
-}
+  }
 }
 
 /** Роль по коду; неизвестную (бэкенд новее фронта) пропускаем, а не роняем разбор токена. */

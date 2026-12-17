@@ -4,7 +4,7 @@ import { SvelteSet } from 'svelte/reactivity';
 import { token } from '#api/token.svelte.js';
 import { favoritesApi } from '#api/favorites.api.js';
 import { buildUserFromToken } from '#util/user.mapper.js';
-import { notifications } from '#scripts/notifications.svelte.js';
+import { appNotifications } from '#scripts/appNotifications.svelte.js';
 import { createLatest } from '#util/latest.util.js';
 
 /** Сколько строка ждёт отмены, прежде чем сервер уйдёт из избранного. */
@@ -111,10 +111,10 @@ class FavoriteServers {
     this.#servers = [...this.#servers, server];
     try {
       await favoritesApi.add(server.id);
-      notifications.info('Сервер ' + server.name + ' добавлен в избранное!')
+      appNotifications.info('Сервер ' + server.name + ' добавлен в избранное!')
     } catch {
       this.#drop(server.id);
-      notifications.error('Не удалось добавить сервер в избранное');
+      appNotifications.error('Не удалось добавить сервер в избранное');
     }
   }
 
@@ -128,13 +128,13 @@ class FavoriteServers {
     this.#drop(serverId);
     try {
       await favoritesApi.remove(serverId);
-      notifications.info('Сервер ' + server.name + ' убран из избранного')
+      appNotifications.info('Сервер ' + server.name + ' убран из избранного')
     } catch {
       // Возвращаем на прежнее место, если перечитанный за это время список его уже не вернул
       if (!this.#servers.some((s) => s.id === serverId)) {
         this.#servers = this.#servers.toSpliced(index, 0, server);
       }
-      notifications.error('Не удалось убрать сервер из избранного');
+      appNotifications.error('Не удалось убрать сервер из избранного');
     }
   }
 

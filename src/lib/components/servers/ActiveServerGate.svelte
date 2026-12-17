@@ -4,6 +4,7 @@
   import {permissions} from '#scripts/permissions.svelte.js';
   import {pluginTokens} from '#scripts/pluginTokens.svelte.js';
   import {PluginAccessDeniedError} from '#api/servers.api.js';
+  import Art from "#components/arts/Art.svelte";
 
   /**
    * Показывает содержимое для активного сервера, если у него есть адрес нужного типа.
@@ -40,16 +41,16 @@
   });
 </script>
 
-{#if activeServer.loading}
-  <p class="active-server-message">Загрузка…</p>
-{:else if !server}
-  <p class="active-server-message">Сервер не выбран</p>
+{#if !server}
+<p class="active-server-message">Сервер не выбран</p>
 {:else if !address}
+<Art name="art-heaven-portal" width="280px" height="320px" contain>
   <p class="active-server-message">{unsupported}</p>
+</Art>
+{:else if activeServer.loading || needsPlugin && access === 'pending'}
+  <Art name="art-sheep-loading" width="256px" height="256px" contain><p>Загрузка...</p></Art>
 {:else if !permitted || (needsPlugin && access === 'denied')}
   <p class="active-server-message">Нет доступа: нужны права на этом сервере</p>
-{:else if needsPlugin && access === 'pending'}
-  <p class="active-server-message">Подключение…</p>
 {:else if needsPlugin && access === 'failed'}
   <p class="active-server-message">Не удалось получить доступ к серверу, попробуйте позже</p>
 {:else}
@@ -62,5 +63,6 @@
     padding: var(--ui-spacing);
     text-align: center;
     color: var(--color-text-primary);
+    font-family: var(--ui-font-headline), sans-serif;
   }
 </style>

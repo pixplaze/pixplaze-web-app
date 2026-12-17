@@ -4,6 +4,7 @@
   import {createIdEnricher} from "#util/id.util.js";
   import {blockDrop} from "#util/animation.js";
   import {flip} from 'svelte/animate';
+  import {LEVEL} from "#util/notice.util.js";
 
   let {
     notice,
@@ -30,6 +31,14 @@
     _notices = [..._notices.filter(n => n.id !== id)];
   }
 
+  const icon = (level) => {
+    return {
+      [LEVEL.INFO]: 'info-filled',
+      [LEVEL.WARNING]: 'warning-filled',
+      [LEVEL.ERROR]: 'error-filled'
+    }[level];
+  }
+
 </script>
 
 {#each _notices as notice, i (notice.id)}
@@ -38,7 +47,7 @@
        data-id="{notice.id}"
        class="notice {notice.level} {classes}">
     <p class="notice-content">
-      <Icon icon={notice.level}/>
+      <Icon icon={icon(notice.level)}/>
       {notice.message}
     </p>
     {#if closeable}

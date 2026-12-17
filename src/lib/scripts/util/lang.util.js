@@ -75,4 +75,6 @@ function getInstantLabel(date, now) {
   }
 }
 
+export const yesNo = (value) => value === undefined || value === null ? undefined : (value ? 'да' : 'нет');
+
 // export default {FORMATTER_INSTANT, FORMATTER_WEEK_DAY_HM}

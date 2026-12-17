@@ -1,8 +1,9 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import {generateSprite} from "./scripts/generate-sprite.js";
 
 // Вывод git-команды или null, если git или .git недоступны.
 const git = (args) => {
@@ -21,32 +22,53 @@ const appVersion = {
   buildTime: new Date().toISOString()
 };
 
-export default defineConfig({
-  server: { host: true } /* Making dev application accessible in LAN */,
-  define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [
-    {
-      name: 'generate-sprite',
-      buildStart() {
-        console.log('Generating SVG sprite...');
-        execSync('node scripts/generate-sprite.js', {stdio: 'inherit'});
-      },
-      configureServer(server) {
-        // автогенерация при изменении SVG в dev
-        server.watcher.on('change', (file) => {
-          if (file.endsWith('.svg') && !file.endsWith('sprite.svg')) {
-            console.log('Regenerating sprite...');
-            execSync('node scripts/generate-sprite.js', {stdio: 'inherit'});
-          }
-        });
-      }
-    },
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const isPWAEnabled = env.PWA_ENABLED === 'true' || process.env.NODE_ENV === 'production';
 
-    sveltekit({
-      // adapter-auto only supports some environments, see https://kit.svelte.dev/docs/adapter-auto for a list.
-      // If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-      // See https://kit.svelte.dev/docs/adapters for more information about adapters.
-      adapter: adapter()
-    })
-  ]
+  const runSpriteGeneration = () => {
+    generateSprite('resources/icons', 'static/icons/sprite.svg', '[generate-sprite] Icons');
+    generateSprite('resources/images', 'static/images/sprite.svg', '[generate-sprite] Images', { size: 48 });
+  };
+
+  // 2. Выносим хэндлер для вотчера
+  const onSvgFilesChange = (file) => {
+    if (file.endsWith('.svg') && !file.endsWith('sprite.svg')) {
+      console.log(`[generate-sprite] Regenerating sprites due to change in: ${file}`);
+      runSpriteGeneration();
+    }
+  };
+
+  return {
+    server: {host: true} /* Making dev application accessible in LAN */,
+    define: {__APP_VERSION__: JSON.stringify(appVersion)},
+    plugins: [
+      {
+        name: 'generate-sprite',
+        buildStart() {
+          console.log('[generate-sprite] Generating SVG sprites...');
+          runSpriteGeneration();
+        },
+        configureServer(server) {
+          server.watcher.on('add', onSvgFilesChange);
+          server.watcher.on('change', onSvgFilesChange);
+        }
+      },
+      {
+        name: 'detect-pwa',
+        buildStart() {
+          console.log('[PWA] status: ' + (isPWAEnabled ? 'enabled, using serviceWorker...' : 'disabled...'))
+        }
+      },
+      sveltekit({
+        adapter: adapter(),
+        paths: {
+          relative: false
+        },
+        serviceWorker: {
+          register: isPWAEnabled
+        }
+      })
+    ]
+  }
 });

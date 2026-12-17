@@ -44,7 +44,7 @@
   .header {
     display: flex;
     justify-content: space-between;
-    height: var(--ui-size-block);
+    min-height: var(--ui-size-block);
     background-color: var(--color-ui-primary);
   }
 
@@ -58,5 +58,11 @@
 
   .header-placeholder {
     flex: 0 0 var(--ui-size-block);
+  }
+
+  @media screen and (max-width: 440px) {
+    .header {
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
   }
 </style>

@@ -1,24 +1,19 @@
 <script>
-  import { page } from '$app/state';
-  import { goto } from "$app/navigation";
-  import { currentUser } from "#scripts/user.svelte.js";
-  import { formatDate } from "#util/format.util.js";
-  import { LEVEL } from "#util/notice.util.js";
   import Notice from '#ui/Notice.svelte';
-  import DeviceConsent from '#components/auth/DeviceConsent.svelte';
   import BoxRow from '#ui/lists/BoxRow.svelte';
-  import ProfileForm from "#components/profile/ProfileForm.svelte";
-  import ProfilePlayers from "#components/profile/ProfilePlayers.svelte";
-  import FriendsPanel from "#components/friends/FriendsPanel.svelte";
-  import Checkbox from "#ui/inputs/Checkbox.svelte";
-  import {profilesApi} from "#api/profiles.api.js";
-  import {notifications} from "#scripts/notifications.svelte.js";
+  import ProfileForm from '#components/profile/ProfileForm.svelte';
+  import ProfilePlayers from '#components/profile/ProfilePlayers.svelte';
+  import FriendsPanel from '#components/friends/FriendsPanel.svelte';
+  import Checkbox from '#ui/inputs/Checkbox.svelte';
+  import {formatDate} from '#util/format.util.js';
+  import {page} from '$app/state';
+  import {currentUser} from '#scripts/user.svelte.js';
+  import {LEVEL} from '#util/notice.util.js';
+  import {profilesApi} from '#api/profiles.api.js';
+  import {appNotifications} from '#scripts/appNotifications.svelte.js';
 
   const userCode = page.url.searchParams.get('userCode');
   const user = $derived(currentUser.value);
-
-  // Решение принято — убираем userCode из адреса, чтобы обновление страницы не повторяло запрос
-  const onDecided = () => goto(page.url.pathname, { shallow: true, replace: true });
 
   /** Настройка «скрывать мой онлайн»: сохраняется сразу при переключении. */
   let onlineHidden = $state(false);
@@ -29,10 +24,10 @@
   async function setOnlineHidden(hidden) {
     try {
       await profilesApi.update(user.id, {isOnlineHidden: hidden});
-      notifications.info(hidden ? 'Друзья не видят ваш онлайн' : 'Друзья видят ваш онлайн');
+      appNotifications.info(hidden ? 'Друзья не видят ваш онлайн' : 'Друзья видят ваш онлайн');
     } catch (error) {
       onlineHidden = !hidden;
-      notifications.error(`Не удалось сохранить настройку: ${error.message}`);
+      appNotifications.error(`Не удалось сохранить настройку: ${error.message}`);
     }
   }
 </script>
@@ -67,10 +62,6 @@
       {/key}
     {/if}
   </section>
-
-  {#if userCode}
-    <section class="profile-pane"><DeviceConsent userCode={userCode} onDecided={onDecided} /></section>
-  {/if}
 </div>
 
 <style>

@@ -65,10 +65,10 @@
     position: relative;
     box-sizing: border-box;
 
+    display: grid;
+
     width: 100%;
     height: 300px;
-
-    padding-bottom: var(--ui-height);
 
     /* TODO: Заменить на другие переменные */
     background-color: var(--color-ui-foreground);
@@ -76,11 +76,13 @@
 
   .console.fullscreen {
     position: fixed;
-    z-index: 10;
-    top: var(--ui-size-block);
-    bottom: 0;
+    z-index: 1;
+    top: var(--ui-page-top);
+    bottom: var(--ui-page-bottom);
     width: auto;
     height: inherit;
+
+    touch-action: none;
   }
 
   .messages {
@@ -99,8 +101,7 @@
   }
 
   .console-actionbar {
-    position: absolute;
-    bottom: 0;
+    min-width: 0;
     width: 100%;
     display: flex;
   }
@@ -133,12 +134,5 @@
 
   .row :global(.log) {
     padding-bottom: 10px;
-  }
-
-  @media screen and (max-width: 440px) {
-    .console.fullscreen {
-      top: 0;
-      bottom: var(--ui-size-block);
-    }
   }
 </style>
