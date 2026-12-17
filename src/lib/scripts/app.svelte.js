@@ -3,28 +3,15 @@ import {browser} from '$app/env';
 import {auth} from "#scripts/auth.svelte.js";
 import {navigation} from "#scripts/navigation.js";
 import battery from "#scripts/battery.svelte.js";
+import {IS_APPLE_MOBILE, IS_STANDALONE} from "#util/dom.util.js";
 
 const THEME_STORAGE_KEY = 'currentTheme';
 const IS_ASIDE_EXPANDED_STORAGE_KEY = 'isAsideExpanded';
 const THEMES = ['light', 'dark'];
 const IS_ALREADY_INSTALLED_KEY = 'app.isAlreadyInstalled';
 
-const IS_APPLE_MOBILE = browser &&
-    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-    !window.MSStream ||
-    navigator?.maxTouchPoints &&
-    navigator?.maxTouchPoints > 1 &&
-    /Macintosh/.test(navigator.userAgent);
-
-const isOpenedFromInstalled = () => {
-  return browser && (
-      window.navigator.standalone === true ||
-      window.matchMedia('(display-mode: standalone)').matches
-  );
-}
-
 const isInstalled = () => {
-  const isInstalled = isOpenedFromInstalled();
+  const isInstalled = IS_STANDALONE;
 
   if (isInstalled) {
     write(IS_ALREADY_INSTALLED_KEY, isInstalled);

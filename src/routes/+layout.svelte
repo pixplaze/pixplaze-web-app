@@ -192,12 +192,6 @@
       /*scrollbar-gutter: stable;*/
     }
 
-    /* Полноэкранные страницы ровно в высоту экрана: прокрутка и пустой жёлоб под неё не нужны */
-    html:has(#layout.fullscreen) {
-      overflow: hidden;
-      scrollbar-gutter: auto;
-    }
-
     section {
       padding-left: 30px;
       padding-right: 30px;
