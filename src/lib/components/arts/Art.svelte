@@ -6,11 +6,12 @@
     contain = false,
     width = null,
     height = null,
-    children = null
+    children = null,
+    classes = ''
   } = $props();
 </script>
 
-<div class="art-container" class:centered class:fill class:contain>
+<div class="art-container {classes}" class:centered class:fill class:contain>
   <img alt="art" src="/arts/{name}.svg" {width} {height} class="art-image">
   {@render children?.()}
 </div>
@@ -27,9 +28,15 @@
     height: 100%;
   }
 
-  .contain {
-    margin: auto;
+  .art-container.contain {
+    width: 100%;
+
+    .art-image {
+      margin: auto;
+    }
   }
+
+
 
   .centered {
     align-items: center;
