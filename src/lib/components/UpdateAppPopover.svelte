@@ -1,118 +1,220 @@
+
 <script>
-  import {onMount} from 'svelte';
-  import {updated} from '$app/state';
-  import ButtonIcon from "#ui/buttons/ButtonIcon.svelte";
-  import ActionPopover from "#ui/overlays/ActionPopover.svelte";
+  import { onMount } from 'svelte';
+  import { updated } from '$app/state';
+  import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
+  import ActionPopover from '#ui/overlays/ActionPopover.svelte';
 
   let updateAvailable = $state(false);
-  let registration = null;
   let reloading = $state(false);
-  const reloadText = $derived(reloading? 'Подождите...' : 'Обновить');
 
-  function checkWaitingWorker() {
-    if (registration?.waiting) {
-      updateAvailable = true;
-    }
+  let registration = null;
+  let checkPromise = null;
+
+  let watchedRegistration = null;
+  let updateFoundHandler = null;
+
+  const workerListeners = new Map();
+
+  let waitingForControllerChange = false;
+  let activationTimer;
+
+  const reloadText = $derived(reloading ? 'Подождите...' : 'Обновить');
+  const show = $derived(updated.current || updateAvailable);
+
+  function syncWaiting() {
+    updateAvailable = Boolean(registration?.waiting);
+  }
+
+  function trackWorkerState(worker) {
+    if (!worker || workerListeners.has(worker)) return;
+
+    const handler = () => {
+      if (
+          worker.state === 'installed' &&
+          navigator.serviceWorker.controller
+      ) {
+        updateAvailable = true;
+      } else if (worker.state === 'redundant') {
+        syncWaiting();
+      }
+    };
+
+    worker.addEventListener('statechange', handler);
+    workerListeners.set(worker, handler);
   }
 
   function watchRegistration(reg) {
-    if (!reg) return;
+    if (!reg || watchedRegistration === reg) return;
 
-    // ЛОВУШКА 1: Если воркер УЖЕ скачивается в момент открытия страницы
-    if (reg.installing) {
-      trackWorkerState(reg.installing);
+    // Если регистрация изменилась, снимаем старый listener.
+    if (watchedRegistration && updateFoundHandler) {
+      watchedRegistration.removeEventListener(
+          'updatefound',
+          updateFoundHandler
+      );
     }
 
-    // Ждем новые обновления, которые прилетят в будущем
-    reg.addEventListener('updatefound', () => {
+    watchedRegistration = reg;
+
+    updateFoundHandler = () => {
       trackWorkerState(reg.installing);
-    });
+    };
+
+    reg.addEventListener('updatefound', updateFoundHandler);
+
+    trackWorkerState(reg.installing);
+    syncWaiting();
   }
 
-  // Выносим отслеживание статуса в отдельную функцию
-  function trackWorkerState(worker) {
-    if (!worker) return;
+  function checkForUpdates() {
+    if (checkPromise) return checkPromise;
 
-    worker.addEventListener('statechange', () => {
-      if (
-              worker.state === 'installed' &&
-              navigator.serviceWorker.controller
-      ) {
-        updateAvailable = true;
+    checkPromise = (async () => {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+
+        if (!reg) {
+          registration = null;
+          updateAvailable = false;
+          return;
+        }
+
+        registration = reg;
+
+        watchRegistration(reg);
+        syncWaiting();
+
+        await reg.update();
+
+        syncWaiting();
+      } catch (error) {
+        console.error('PWA update check failed:', error);
       }
+    })().finally(() => {
+      checkPromise = null;
     });
+
+    return checkPromise;
   }
 
-  async function checkForUpdates() {
-    if (!('serviceWorker' in navigator)) return;
+  function onControllerChange() {
+    if (!waitingForControllerChange) return;
+
+    waitingForControllerChange = false;
+    clearTimeout(activationTimer);
+
+    window.location.reload();
+  }
+
+  async function applyUpdate() {
+    if (reloading) return;
+
+    reloading = true;
 
     try {
+      // Получаем актуальную регистрацию.
       registration = await navigator.serviceWorker.getRegistration();
 
-      if (!registration) return;
+      if (registration) {
+        watchRegistration(registration);
+      }
 
-      // КРИТИЧЕСКИ ВАЖНО: Вешаем слушатель ДО вызова метода .update()
-      watchRegistration(registration);
+      // Приоритет отдаём ожидающему Service Worker.
+      const waiting = registration?.waiting;
 
-      checkWaitingWorker();
-      await registration.update();
-      checkWaitingWorker();
+      if (waiting) {
+        waitingForControllerChange = true;
+
+        waiting.postMessage({ type: 'SKIP_WAITING' });
+
+        // Защита от зависания, если controllerchange не придёт.
+        activationTimer = setTimeout(() => {
+          if (!waitingForControllerChange) return;
+
+          waitingForControllerChange = false;
+
+          if (waiting.state === 'activated') {
+            window.location.reload();
+          } else {
+            reloading = false;
+            syncWaiting();
+
+            console.error('Service Worker activation timed out');
+          }
+        }, 10000);
+
+        return;
+      }
+
+      // Обновление SvelteKit без ожидающего SW.
+      if (updated.current) {
+        window.location.reload();
+        return;
+      }
+
+      // Актуального обновления нет.
+      reloading = false;
+      await checkForUpdates();
+
     } catch (error) {
-      console.error('PWA update check failed:', error);
-    }
-  }
+      reloading = false;
+      waitingForControllerChange = false;
 
-  function applyUpdate() {
-    reloading = true;
-    if (updated.current) {
-      // Новая сборка SvelteKit, но необязательно новый SW
-      window.location.reload();
-      return;
-    }
+      clearTimeout(activationTimer);
 
-    const waiting = registration?.waiting;
-
-    if (waiting) {
-      waiting.postMessage({ type: 'SKIP_WAITING' });
+      console.error('PWA update failed:', error);
     }
   }
 
   onMount(() => {
-    if ('serviceWorker' in navigator) {
-      checkForUpdates();
+    if (!('serviceWorker' in navigator)) return;
 
-      navigator.serviceWorker.addEventListener(
+    navigator.serviceWorker.addEventListener(
         'controllerchange',
-        () => {
-          if (reloading) return;
-          reloading = true;
-          window.location.reload();
-        }
-      );
-    }
+        onControllerChange
+    );
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') return;
-
-      // SvelteKit самостоятельно проверяет updated.current.
-      // Здесь дополнительно проверяем Service Worker.
-      checkForUpdates();
+      if (document.visibilityState === 'visible') {
+        checkForUpdates();
+      }
     };
 
     document.addEventListener(
-      'visibilitychange',
-      handleVisibilityChange
+        'visibilitychange',
+        handleVisibilityChange
     );
+
+    checkForUpdates();
 
     return () => {
       document.removeEventListener(
-        'visibilitychange',
-        handleVisibilityChange
+          'visibilitychange',
+          handleVisibilityChange
       );
+
+      navigator.serviceWorker.removeEventListener(
+          'controllerchange',
+          onControllerChange
+      );
+
+      if (watchedRegistration && updateFoundHandler) {
+        watchedRegistration.removeEventListener(
+            'updatefound',
+            updateFoundHandler
+        );
+      }
+
+      for (const [worker, handler] of workerListeners) {
+        worker.removeEventListener('statechange', handler);
+      }
+
+      workerListeners.clear();
+
+      clearTimeout(activationTimer);
     };
   });
-
-  let show = $derived(updated.current || updateAvailable);
 </script>
 
 {#if show}

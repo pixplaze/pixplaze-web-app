@@ -193,6 +193,6 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('message', async (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
-    await self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
   }
 });
