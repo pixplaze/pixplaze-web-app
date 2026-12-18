@@ -40,7 +40,7 @@
 <nav class="sidebar">
   <ItemList>
     <ItemListRow onselect={onButtonProfile} classes="profile">
-      <NumberIndicator value={friends.count.incoming} />
+      <NumberIndicator value={friends.count.incoming} classes="blinking"/>
       <Icon icon="profile"/>{currentUser.name}
     </ItemListRow>
     <ItemListRow onselect={onButtonBids}>

@@ -1,11 +1,12 @@
 <script>
   let {
-    value = 0
+    value = 0,
+    classes = ''
   } = $props();
 </script>
 
 {#if value > 0}
-  <span class="number-indicator">
+  <span class="number-indicator {classes}">
     {value}
   </span>
 {/if}

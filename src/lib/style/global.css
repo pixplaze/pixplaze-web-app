@@ -68,3 +68,13 @@ h2 {
     margin-bottom: 0;
   }
 }
+
+@keyframes blink {
+  0% {opacity: 100%}
+  80% {opacity: 100%}
+  95% {opacity: 50%}
+}
+
+.blinking {
+  animation: blink 2s ease-out infinite;
+}

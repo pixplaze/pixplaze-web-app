@@ -50,7 +50,7 @@
 <div class="server-card">
   <div class="ui box server-card-box" class:integrated={server.state.integrationStatus === 'PLUGIN'}>
     {#if server.state.status !== 'ONLINE'}
-      <span title="Сервер недоступен!" class="status-info status">
+      <span title="Сервер недоступен!" class="status-info status blinking">
         <Icon icon="warning-filled"/>
       </span>
     {/if}
@@ -185,14 +185,6 @@
     height: var(--ui-size-block);
 
     color: var(--color-red-main);
-
-    animation: blink 2s ease-out infinite;
-  }
-
-  @keyframes blink {
-    0% {opacity: 100%}
-    80% {opacity: 100%}
-    95% {opacity: 50%}
   }
 
   :global {
