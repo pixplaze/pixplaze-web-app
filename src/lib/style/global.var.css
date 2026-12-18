@@ -30,6 +30,12 @@
     --ui-page-height: calc(100dvh - var(--ui-page-top) - var(--ui-page-bottom));
   }
 
+  @media (display-mode: standalone) {
+    @supports (height: 100lvh) {
+      --ui-page-height: calc(100lvh - var(--ui-page-top) - var(--ui-page-bottom));
+    }
+  }
+
   @media screen and (max-width: 440px) {
     --ui-page-header: calc(var(--ui-size-block) + env(safe-area-inset-bottom, 0));
     --ui-page-top: env(safe-area-inset-top, 0);

@@ -1,7 +1,6 @@
 <script>
   import {ConsoleInput} from '#components/console/ConsoleInput.svelte.js';
   import ButtonIcon from '#ui/buttons/ButtonIcon.svelte';
-  import {iosViewportFix} from '#util/dom.util.js';
 
   /**
    * Поле ввода команд и сообщений с предикатом (см. {@link ConsoleInput}).
@@ -70,7 +69,6 @@
          name="command"
          bind:this={inputElement}
          bind:value={consoleInput.input}
-         use:iosViewportFix
          {disabled}
          {maxlength}
          autocomplete="off"
