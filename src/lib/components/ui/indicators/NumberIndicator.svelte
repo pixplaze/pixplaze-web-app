@@ -1,0 +1,27 @@
+<script>
+  let {
+    value = 0
+  } = $props();
+</script>
+
+{#if value > 0}
+  <span class="number-indicator">
+    {value}
+  </span>
+{/if}
+
+<style>
+  .number-indicator {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 20px;
+    min-height: 20px;
+
+    font-family: var(--ui-font-headline), sans-serif;
+    font-size: 10px;
+    color: white;
+    background-color: var(--color-red-main);
+    border: var(--ui-size-border) solid #FF0000;
+  }
+</style>
