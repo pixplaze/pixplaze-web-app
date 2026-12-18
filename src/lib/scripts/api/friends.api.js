@@ -35,6 +35,10 @@ export const friendsApi = {
     await api.ensureOk(await api.delete(`/friends/${profileId}`));
   },
 
+  async count(){
+    return api.json(await api.get('/friends/count'));
+  },
+
   /**
    * Поиск профилей по началу имени профиля или ника игрока (от 2 символов, до 20 результатов).
    * @param {AbortSignal} [signal] отмена устаревшего запроса при продолжении ввода

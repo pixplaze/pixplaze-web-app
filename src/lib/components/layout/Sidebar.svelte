@@ -1,12 +1,14 @@
 <script>
-  import Button from "#ui/buttons/Button.svelte";
-  import Icon from "#ui/Icon.svelte";
-  import {app} from "#scripts/app.svelte.js";
-  import {navigation} from "#scripts/navigation.js";
-  import {currentUser} from "#scripts/user.svelte.js";
-  import ItemList from "#ui/lists/ItemList.svelte";
-  import ItemListRow from "#ui/lists/ItemListRow.svelte";
-  import AppVersion from "#components/layout/AppVersion.svelte";
+  import Button from '#ui/buttons/Button.svelte';
+  import Icon from '#ui/Icon.svelte';
+  import ItemList from '#ui/lists/ItemList.svelte';
+  import ItemListRow from '#ui/lists/ItemListRow.svelte';
+  import AppVersion from '#components/layout/AppVersion.svelte';
+  import NumberIndicator from '#ui/indicators/NumberIndicator.svelte';
+  import {app} from '#scripts/app.svelte.js';
+  import {navigation} from '#scripts/navigation.js';
+  import {currentUser} from '#scripts/user.svelte.js';
+  import {friends} from '#scripts/friends.svelte.js';
 
   // Реальный функционал — он уже реализован в сервисах.
   const onButtonTheme = () => app.toggleTheme();
@@ -33,24 +35,26 @@
   const onButtonHelp = () => app.minimize();
 
   const themeIcon = $derived(app.theme === 'dark' ? 'sun' : 'moon');
-
-  const menuItems = $derived([
-    {item: currentUser.name, icon: 'profile', onClick: onButtonProfile},
-    // Админ видит все заявки, остальные — свои: страница выбирает вид по роли.
-    {item: 'Заявки', icon: 'plugin', onClick: onButtonBids},
-    {item: 'Настройки', icon: 'settings', onClick: onButtonSettings},
-    {item: 'Помощь', icon: 'question', onClick: onButtonHelp},
-    {item: 'Сменить тему', icon: themeIcon, onClick: onButtonTheme},
-    {item: 'Сменить язык', icon: 'translate', onClick: onButtonLanguage}
-  ]);
-  // Иконка темы показывает, на какую тему произойдёт переключение.
 </script>
 
 <nav class="sidebar">
   <ItemList>
-    {#each menuItems as {item, icon, onClick}}
-      <ItemListRow onselect={onClick} classes=''><Icon {icon}/>{item}</ItemListRow>
-    {/each}
+    <ItemListRow onselect={onButtonProfile} classes="profile">
+      <NumberIndicator value={friends.count.incoming} />
+      <Icon icon="profile"/>{currentUser.name}
+    </ItemListRow>
+    <ItemListRow onselect={onButtonBids}>
+      <Icon icon="plugin"/>Заявки
+    </ItemListRow>
+    <ItemListRow onselect={onButtonHelp}>
+      <Icon icon="question"/>Помощь
+    </ItemListRow>
+    <ItemListRow onselect={onButtonTheme}>
+      <Icon icon={themeIcon}/>Сменить тему
+    </ItemListRow>
+    <ItemListRow onselect={onButtonLanguage}>
+      <Icon icon="translate"/>Сменить язык
+    </ItemListRow>
   </ItemList>
 
   <AppVersion/>
@@ -85,6 +89,14 @@
       border: var(--ui-size-border) solid var(--color-ui-shadow);
       border-top: none;
       border-bottom: none;
+    }
+
+    .item-list-row.profile {
+      position: relative;
+      .number-indicator {
+        position: absolute;
+        right: 10px;
+      }
     }
   }
 </style>

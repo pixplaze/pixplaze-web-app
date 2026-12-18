@@ -1,6 +1,15 @@
 import {friendsApi} from '#api/friends.api.js';
 import {appNotifications} from '#scripts/appNotifications.svelte.js';
 
+function toCount(list) {
+  return list.reduce((acc, item) => {
+    acc[(item.status?.toLowerCase())] = (acc[item.status] ?? 0) + 1;
+    return acc;
+  }, {});
+}
+
+const INITIAL_COUNT = {incoming: 0, outgoing: 0, mutual: 0};
+
 /**
  * Друзья профиля и онлайн: свой и взаимных друзей. Онлайн — один запрос `/friends/online` на всех:
  * панель персонажей и панель друзей стоят на одной странице и берут данные отсюда. Одновременные
@@ -14,6 +23,8 @@ class Friends {
   self = $state(null);
   /** @type {import('#api/friends.api.js').OnlineProfile[]} взаимные друзья в сети, без себя */
   online = $state([]);
+
+  count = $state(INITIAL_COUNT);
 
   #profileId = null;
   #pending = null;
@@ -37,6 +48,20 @@ class Friends {
     // Пока шёл запрос, сменился профиль — ответ устарел
     if (profileId !== this.#profileId) return;
     this.list = list;
+    this.count = toCount(list);
+  }
+
+  async loadCount() {
+    const count = await friendsApi.count();
+    this.count = {
+      incoming: count['INCOMING'],
+      outgoing: count['OUTGOING'],
+      mutual: count['MUTUAL']
+    }
+  }
+
+  resetCount() {
+    this.count = INITIAL_COUNT;
   }
 
   /**

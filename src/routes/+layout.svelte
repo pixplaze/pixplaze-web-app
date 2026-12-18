@@ -16,6 +16,8 @@
   import '#lib/style/global.css';
   import DeviceStatusArea from "#ui/DeviceStatusArea.svelte";
   import {browser} from "$app/env";
+  import {untrack} from "svelte";
+  import {friends} from "#scripts/friends.svelte.js";
 
   const {children} = $props();
 
@@ -48,6 +50,17 @@
 
   $effect(() => {
     navigation.enforceAuth(page.url.pathname, page.url.search);
+
+    if (auth.isAuthenticated) {
+      untrack(() => {
+        friends.loadCount();
+      });
+    } else {
+      untrack(() => {
+        friends.resetCount();
+      })
+    }
+
     return () => {
       if (browser) document.body.classList.remove('ready');
     }
