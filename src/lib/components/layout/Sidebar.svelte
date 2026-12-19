@@ -55,6 +55,9 @@
     <ItemListRow onselect={onButtonLanguage}>
       <Icon icon="translate"/>Сменить язык
     </ItemListRow>
+    <ItemListRow onselect={onButtonSettings}>
+      <Icon icon="settings"/>Настройки
+    </ItemListRow>
   </ItemList>
 
   <AppVersion/>
