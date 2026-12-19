@@ -42,7 +42,7 @@
      onclick={() => input.focus()}>
   <!-- column-reverse: прокрутка отсчитывается от низа — лента открывается на последних сообщениях и
        остаётся внизу при новых без JS; обёртка держит сообщения в обычном порядке -->
-  <div class="messages">
+  <div class="messages scroll-area">
     <div class="feed">
       {#each stream.messages as message (message.id)}
         {#if BUBBLE_TYPES.has(message.type)}

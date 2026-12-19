@@ -52,6 +52,29 @@ h2 {
   /* outline: red 1px solid; */
 }
 
+.scroll-area {
+  overflow-y: auto;
+  overflow-y: overlay;
+  scrollbar-width: thin; /* для Firefox */
+  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+}
+
+/* Для WebKit / Chromium */
+.scroll-area::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-area::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+}
+
+
 .pane {
   flex: 1 1 auto;
   box-sizing: border-box;

@@ -37,7 +37,7 @@
      onclick={() => input.focus()}>
   <!-- column-reverse: прокрутка отсчитывается от низа — лог открывается на последних строках и остаётся
        внизу при новых без JS; обёртка держит строки в обычном порядке -->
-  <div class="messages">
+  <div class="messages scroll-area">
     <div>
       {#each stream.messages as message (message.id)}
         <div class="row" class:reply={message.type === MESSAGE_TYPE.REPLY}>
