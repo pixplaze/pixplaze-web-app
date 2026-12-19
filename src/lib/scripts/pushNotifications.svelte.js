@@ -181,7 +181,6 @@ export class PushNotifications {
 
     this.#loading = true;
     const state = await this.requestPushPermission();
-    this.#loading = false;
 
     if (state !== PushNotificationsState.PERMISSION_GRANTED) {
       appNotifications.warning(PushNotificationsStateMessages[state]);
