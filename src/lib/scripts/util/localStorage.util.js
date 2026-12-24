@@ -38,7 +38,7 @@ export function load(key, defaultValue) {
   }
 }
 
-export function read(key, fallback) {
+export function read(key, fallback = null) {
   if (!browser) return fallback;
 
   try {
