@@ -30,13 +30,7 @@
 
   .art-container.contain {
     width: 100%;
-
-    .art-image {
-      margin: auto;
-    }
   }
-
-
 
   .centered {
     align-items: center;
