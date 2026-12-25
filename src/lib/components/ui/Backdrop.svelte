@@ -49,5 +49,6 @@
   .backdrop {
     display: block;
     color: var(--backdrop-color, var(--color-ui-foreground));
+    transition: color .2s ease-in-out; /* As --theme-transition */
   }
 </style>
