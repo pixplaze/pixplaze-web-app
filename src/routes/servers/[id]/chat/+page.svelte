@@ -1,9 +1,10 @@
 <script>
   import ActiveServerGate from '#components/servers/ActiveServerGate.svelte';
   import ChatBox from '#components/console/ChatBox.svelte';
-  import {ROUTES} from "#scripts/routes.js";
-  import {page} from "$app/state";
-  import {goto} from "$app/navigation";
+  import {ROUTES} from '#scripts/routes.js';
+  import {activeServer} from '#scripts/activeServer.svelte.js';
+  import {page} from '$app/state';
+  import {goto} from '$app/navigation';
 
   $effect(() => {
     const serverId = activeServer.server?.id;
