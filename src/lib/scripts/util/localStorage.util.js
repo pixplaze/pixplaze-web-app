@@ -29,12 +29,13 @@ export function isTimestampExpired(key, threshold = 12 * 60 * 60 * 1000) {
   return (now - savedTimestamp) > threshold;
 }
 
-export function load(key, defaultValue) {
+export function remove(key) {
+  if (!browser) return;
+
   try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return value !== false;
-  } catch (e) {
-    return true;
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.error(`[Storage Error] Error on removing key "${key}":`, error);
   }
 }
 
