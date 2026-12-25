@@ -1,8 +1,11 @@
 import {app} from '#scripts/app.svelte.js';
 import {notificationsApi} from '#api/notifications.api.js';
-import {appNotifications} from "#scripts/appNotifications.svelte.js";
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
 import {browser} from '$app/env';
-import {isTimestampExpired, updateTimestamp} from "#util/localStorage.util.js";
+import {isTimestampExpired, updateTimestamp} from '#util/localStorage.util.js';
+import {EffectService} from '#scripts/serviceCoordinator.svelte.js';
+import {auth} from "#scripts/auth.svelte.js";
+import {untrack} from "svelte";
 
 const DEVICE_ID_KEY = 'app.deviceId';
 const LAST_SYNCHRONIZATION_TIME_KEY = 'app.notifications.push.lastSynchronizationTime';
@@ -43,15 +46,21 @@ const IS_PUSH_SUPPORTED = browser &&
     'PushManager' in window &&
     'Notification' in window;
 
-export class PushNotifications {
+export class PushNotifications extends EffectService {
   #state = $state(PushNotificationsState.CHECKING);
   #loading = $state(false);
 
-  constructor() {
-    this.currentState().then(state => {
-      this.#state = state;
-      return this.synchronize();
-    });
+  init() {
+    $effect(() => {
+      if (!auth.isAuthenticated) return;
+
+      untrack(() => {
+        this.currentState().then(state => {
+          this.#state = state;
+          return this.synchronize();
+        });
+      });
+    })
   }
 
   get state() {
@@ -146,7 +155,7 @@ export class PushNotifications {
   async synchronize() {
     if (!IS_PUSH_SUPPORTED) return;
     if (!this.isPermissionGranted) return;
-    if (!isTimestampExpired(LAST_SYNCHRONIZATION_TIME_KEY) && !await this.isSubscribed()) return;
+    if (!isTimestampExpired(LAST_SYNCHRONIZATION_TIME_KEY) || await this.isSubscribed()) return;
 
     this.subscribe()
       .then(state => {
@@ -248,6 +257,7 @@ export class PushNotifications {
 
   /** Автоматическая синхронизация существующей подписки. */
   async subscribe() {
+    console.log('[PUSH] Subscription synchronization...');
     if (!IS_PUSH_SUPPORTED) {
       return PushNotificationsState.UNSUPPORTED;
     }
@@ -259,7 +269,6 @@ export class PushNotifications {
 
     // Если подписки нет, создаём новую.
     if (!localSubscription) {
-      console.log('!!! NO LOCAL SUBSCRIPTION');
       const vapidPublicKey = await notificationsApi.getPublicVapidKey();
       localSubscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,

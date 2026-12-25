@@ -1,40 +1,16 @@
-import { browser } from '$app/env';
-import { token } from '#api/token.svelte.js';
-import { serversApi } from '#api/servers.api.js';
-import { buildUserFromToken } from '#util/user.mapper.js';
+import {serversApi} from '#api/servers.api.js';
+import {currentUser} from "#scripts/user.svelte.js";
 
 /** Токен считается истёкшим заранее: успеть переподключиться или прислать новый AUTH. */
 const EXPIRY_MARGIN_MS = 30_000;
 
-/**
- * Токены доступа к плагину: самостоятельные токены фронта, по одному на сервер, только в памяти.
- * Получаются обменом токена профиля ({@link serversApi.exchangePluginToken}); токен профиля плагину
- * не передаётся никогда. После перезагрузки страницы токены получаются заново — обмен дешёвый.
- *
- * Сменился пользователь (вход, выход, вход другим аккаунтом в другой вкладке) — все токены сбрасываются.
- * Обычный refresh того же пользователя их не трогает.
- */
 class PluginTokens {
+  /** Владелец текущего кеша */
+  #ownerId = null;
   /** serverId → {accessToken, expiresAt} */
   #tokens = new Map();
   /** serverId → Promise обмена: одновременные запросы ждут один обмен */
   #pending = new Map();
-
-  constructor() {
-    if (!browser) {
-      return;
-    }
-    let userId = buildUserFromToken(token.value)?.id ?? null;
-    $effect.root(() => {
-      $effect(() => {
-        const next = buildUserFromToken(token.value)?.id ?? null;
-        if (next !== userId) {
-          userId = next;
-          this.clear();
-        }
-      });
-    });
-  }
 
   /**
    * Действующий токен доступа к плагину сервера: из кеша или новым обменом.
@@ -42,15 +18,24 @@ class PluginTokens {
    * @throws {PluginAccessDeniedError} у профиля нет доступа к серверу
    */
   get(serverId) {
+    const userId = currentUser.userId;
+
+    if (userId !== this.#ownerId) {
+      this.#ownerId = userId;
+      this.clear();
+    }
+
     const cachedTokens = this.#tokens.get(serverId);
     if (cachedTokens && cachedTokens.expiresAt - Date.now() > EXPIRY_MARGIN_MS) {
       return Promise.resolve(cachedTokens);
     }
+
     if (!this.#pending.has(serverId)) {
-      const pendingTokens = this.#exchange(serverId)
+      const pendingTokens = this.#exchange(serverId, userId)
           .finally(() => this.#pending.delete(serverId));
       this.#pending.set(serverId, pendingTokens);
     }
+
     return this.#pending.get(serverId);
   }
 
@@ -69,10 +54,14 @@ class PluginTokens {
     return Math.max(entry.expiresAt - Date.now() - EXPIRY_MARGIN_MS, 0);
   }
 
-  async #exchange(serverId) {
-    const {accessToken, expiresIn} = await serversApi.exchangePluginToken(serverId);
-    const entry = {accessToken, expiresAt: Date.now() + expiresIn * 1000};
-    this.#tokens.set(serverId, entry);
+  async #exchange(serverId, expectedUserId) {
+    const { accessToken, expiresIn } = await serversApi.exchangePluginToken(serverId);
+    const entry = { accessToken, expiresAt: Date.now() + expiresIn * 1000 };
+
+    if (this.#ownerId === expectedUserId) {
+      this.#tokens.set(serverId, entry);
+    }
+
     return entry;
   }
 }

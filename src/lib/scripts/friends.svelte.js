@@ -1,14 +1,20 @@
-import {friendsApi} from '#api/friends.api.js';
-import {appNotifications} from '#scripts/appNotifications.svelte.js';
+import { browser } from '$app/env';
+import { friendsApi } from '#api/friends.api.js';
+import { appNotifications } from '#scripts/appNotifications.svelte.js';
+import { currentUser } from '#scripts/user.svelte.js';
+
+const INITIAL_COUNT = { incoming: 0, outgoing: 0, mutual: 0 };
 
 function toCount(list) {
-  return list.reduce((acc, item) => {
-    acc[(item.status?.toLowerCase())] = (acc[item.status] ?? 0) + 1;
-    return acc;
-  }, {});
+  return list.reduce(
+      (acc, item) => {
+        const key = item.status?.toLowerCase();
+        if (key) acc[key] = (acc[key] ?? 0) + 1;
+        return acc;
+      },
+      { ...INITIAL_COUNT }
+  );
 }
-
-const INITIAL_COUNT = {incoming: 0, outgoing: 0, mutual: 0};
 
 /**
  * Друзья профиля и онлайн: свой и взаимных друзей. Онлайн — один запрос `/friends/online` на всех:
@@ -17,72 +23,103 @@ const INITIAL_COUNT = {incoming: 0, outgoing: 0, mutual: 0};
  * сервере SSR состояние пустое и между пользователями не делится.
  */
 class Friends {
-  /** @type {{profileId: number, name: string, status: 'MUTUAL'|'OUTGOING'|'INCOMING'}[]} все друзья и заявки */
-  list = $state([]);
-  /** @type {import('#api/friends.api.js').OnlineProfile | null} свой онлайн */
-  self = $state(null);
-  /** @type {import('#api/friends.api.js').OnlineProfile[]} взаимные друзья в сети, без себя */
-  online = $state([]);
+  // Храним данные с привязкой к profileId владельца:
+  // при смене аккаунта или логауте $derived мгновенно отдаст пустое состояние без ручного reset()!
+  #ownerId = $derived(currentUser.userId);
 
-  count = $state(INITIAL_COUNT);
+  #listState = $state({ ownerId: null, items: [] });
+  #onlineState = $state({ ownerId: null, user: null, online: [] });
+  #countState = $state({ ownerId: null, value: INITIAL_COUNT });
 
-  #profileId = null;
-  #pending = null;
+  #pendingOnline = null;
+  #pendingCount = null;
 
-  get incoming() {
-    return this.list.filter(friend => friend.status === 'INCOMING');
-  }
+  /** @type {{profileId: number, name: string, status: 'MUTUAL'|'OUTGOING'|'INCOMING'}[]} */
+  list = $derived(this.#listState.ownerId === this.#ownerId ? this.#listState.items : []);
 
-  get outgoing() {
-    return this.list.filter(friend => friend.status === 'OUTGOING');
+  /** @type {import('#api/friends.api.js').OnlineProfile | null} */
+  user = $derived(this.#onlineState.ownerId === this.#ownerId ? this.#onlineState.user : null);
+
+  /** @type {import('#api/friends.api.js').OnlineProfile[]} */
+  online = $derived(this.#onlineState.ownerId === this.#ownerId ? this.#onlineState.online : []);
+
+  // Фильтрация списков через $derived — кешируется и не пересчитывается при каждом вызове геттера
+  incoming = $derived(this.list.filter((friend) => friend.status === 'INCOMING'));
+  outgoing = $derived(this.list.filter((friend) => friend.status === 'OUTGOING'));
+
+  /** Реактивные счётчики: при первом чтении в UI автоматически подгружают данные с сервера. */
+  get count() {
+    const ownerId = this.#ownerId;
+    if (!ownerId) return INITIAL_COUNT;
+
+    if (this.#countState.ownerId !== ownerId) {
+      // Откладываем сетевой запрос на микротик, чтобы не запускать side-effect прямо в фазе рендера
+      queueMicrotask(() => this.loadCount(ownerId));
+      return INITIAL_COUNT;
+    }
+
+    return this.#countState.value;
   }
 
   /**
    * Загрузить друзей и онлайн профиля заново.
    * @throws {Error} при ошибке запроса — панель показывает её сама
    */
-  async load(profileId) {
-    // Другой профиль (вход другим аккаунтом) — чужих друзей не показываем даже до ответа
-    if (profileId !== this.#profileId) this.list = [];
+  async load(profileId = this.#ownerId) {
+    if (!profileId) return;
+
     const [list] = await Promise.all([friendsApi.list(), this.loadOnline(profileId)]);
-    // Пока шёл запрос, сменился профиль — ответ устарел
-    if (profileId !== this.#profileId) return;
-    this.list = list;
-    this.count = toCount(list);
+    if (profileId !== this.#ownerId) return;
+
+    this.#listState = { ownerId: profileId, items: list };
+    this.#countState = { ownerId: profileId, value: toCount(list) };
   }
 
-  async loadCount() {
-    const count = await friendsApi.count();
-    this.count = {
-      incoming: count['INCOMING'],
-      outgoing: count['OUTGOING'],
-      mutual: count['MUTUAL']
-    }
-  }
+  async loadCount(profileId = this.#ownerId) {
+    if (!browser || !profileId || this.#countState.ownerId === profileId) return;
 
-  resetCount() {
-    this.count = INITIAL_COUNT;
+    this.#pendingCount ??= friendsApi
+        .count()
+        .then((res) => {
+          if (profileId !== this.#ownerId) return;
+          this.#countState = {
+            ownerId: profileId,
+            value: {
+              incoming: res['INCOMING'] ?? 0,
+              outgoing: res['OUTGOING'] ?? 0,
+              mutual: res['MUTUAL'] ?? 0
+            }
+          };
+        })
+        .finally(() => {
+          this.#pendingCount = null;
+        });
+
+    return this.#pendingCount;
   }
 
   /**
    * Загрузить онлайн профиля заново.
    * @throws {Error} при ошибке запроса — панель показывает её сама
    */
-  loadOnline(profileId) {
-    if (profileId !== this.#profileId) {
-      // Другой профиль (вход другим аккаунтом) — чужой онлайн не показываем даже до ответа
-      this.#profileId = profileId;
-      this.self = null;
-      this.online = [];
-      this.#pending = null;
+  loadOnline(profileId = this.#ownerId) {
+    if (!profileId) return Promise.resolve();
+
+    if (this.#pendingOnline?.profileId !== profileId) {
+      const promise = this.#fetchOnline(profileId).finally(() => {
+        if (this.#pendingOnline?.profileId === profileId) {
+          this.#pendingOnline = null;
+        }
+      });
+      this.#pendingOnline = { profileId, promise };
     }
-    this.#pending ??= this.#fetchOnline(profileId).finally(() => this.#pending = null);
-    return this.#pending;
+
+    return this.#pendingOnline.promise;
   }
 
   /** Свой игрок в сети по uuid; undefined — не в сети. */
   playerOnline(uuid) {
-    return this.self?.players.find(player => player.uuid === uuid);
+    return this.user?.players.find((player) => player.uuid === uuid);
   }
 
   /** @returns {Promise<boolean>} добавлен ли */
@@ -109,7 +146,7 @@ class Friends {
 
   async #reload() {
     try {
-      await this.load(this.#profileId);
+      await this.load(this.#ownerId);
     } catch (error) {
       appNotifications.error(`Не удалось загрузить друзей: ${error.message}`);
     }
@@ -117,10 +154,13 @@ class Friends {
 
   async #fetchOnline(profileId) {
     const online = await friendsApi.online();
-    // Пока шёл запрос, сменился профиль — ответ устарел
-    if (profileId !== this.#profileId) return;
-    this.self = online.find(entry => entry.profileId === profileId) ?? null;
-    this.online = online.filter(entry => entry.profileId !== profileId);
+    if (profileId !== this.#ownerId) return;
+
+    this.#onlineState = {
+      ownerId: profileId,
+      user: online.find((entry) => entry.profileId === profileId) ?? null,
+      online: online.filter((entry) => entry.profileId !== profileId)
+    };
   }
 }
 

@@ -1,8 +1,8 @@
-import {browser} from '$app/env';
-import {token} from '#api/token.svelte.js';
+import {EffectService} from '#scripts/serviceCoordinator.svelte.js';
 import {favoriteServers} from '#scripts/favoriteServers.svelte.js';
 import {appNotifications} from '#scripts/appNotifications.svelte.js';
-import {buildUserFromToken} from '#util/user.mapper.js';
+import {currentUser} from '#scripts/user.svelte.js';
+import {auth} from '#scripts/auth.svelte.js';
 import {untrack} from 'svelte';
 import {createDiffChecker} from '#util/diff.util.js';
 import {host} from '#util/gameServer.mapper.js';
@@ -15,72 +15,75 @@ const ACTIVE_SERVER_KEY = 'activeServer';
  * в другой вкладке или на другом устройстве), выбор сбрасывает. Выбор принадлежит пользователю:
  * при выходе или входе другим аккаунтом сбрасывается.
  */
-class ActiveServer {
+class ActiveServer extends EffectService {
   /** @type {{ownerId: *, serverId: number} | null} */
   #selection = $state(null);
-  #ownerId = $derived(buildUserFromToken(token.value)?.id ?? null);
+  #ownerId = $derived(currentUser.value?.id);
   #server = $state(null);
   #isServerChanged = createDiffChecker((ownerId, server) => {
     return `${ownerId || '*'}:${server?.id ?? '*'}:${host(server, 'API') ?? '*'}`;
   });
 
-  constructor() {
-    if (!browser) return;
-
-    window.activeServer = this;
+  init() {
     this.#selection = read();
 
-    // Выбор в другой вкладке: событие storage приходит только в остальные вкладки.
-    window.addEventListener('storage', (event) => {
-      if (event.key === ACTIVE_SERVER_KEY || event.key === null) {
-        this.#selection = read();
+    $effect(() => {
+      const handleStorage = (event) => {
+        if (!auth.isAuthenticated) return;
+        if (event.key === ACTIVE_SERVER_KEY || event.key === null) {
+          this.#selection = read();
+        }
+      };
+
+      window.addEventListener('storage', handleStorage);
+      return () => window.removeEventListener('storage', handleStorage);
+    });
+
+    // 2. Очистка #selection (+ localStorage), если сменился владелец или сервер удалён
+    $effect(() => {
+      if (!auth.isAuthenticated) return;
+      if (
+          this.#selection &&
+          (!this.#isSelectionOwner() || this.#isSelectionDeleted())
+      ) {
+        this.#delete();
       }
     });
 
-    $effect.root(() => {
-      // Очистка #selection (+ localStorage)
-      $inspect('serverId:', this.server?.id);
-      $effect(() => {
-        if (
-            this.#selection && (!this.#isSelectionOwner() || this.#isSelectionDeleted())
-        ) {
-          this.#delete();
+    // 3. Установка #server при изменении selection или списка избранного
+    $effect(() => {
+      if (!auth.isAuthenticated) return;
+      if (!favoriteServers.loaded || !this.#selection) {
+        this.#setServer(null);
+        return;
+      }
+
+      untrack(() => {
+        const server = favoriteServers.servers.find((s) => this.isActive(s.id)) ?? null;
+        this.#setServer(server);
+      });
+    });
+
+    // 4. Автовыбор единственного сервера или предупреждение при первой загрузке
+    $effect(() => {
+      if (!auth.isAuthenticated) return;
+      if (!favoriteServers.loaded || favoriteServers.empty || this.#server || this.#selection) {
+        return;
+      }
+
+      untrack(() => {
+        if (favoriteServers.servers.length === 1) {
+          const server = favoriteServers.servers[0];
+          appNotifications.info('Установлен активный сервер: ' + server.name);
+          this.select(server);
+          return;
         }
-      });
 
-      // Установка #server
-      $effect(() => {
-        // Эффект сработает автоматически при изменении selection или массива серверов
-        if (!favoriteServers.loaded || !this.#selection) return;
-
-        untrack(() => {
-          const server = favoriteServers.servers.find((s) => this.isActive(s.id)) ?? null;
-          this.#setServer(server);
-        })
-      });
-
-      // Уведомления и установка #selection при первой загрузке страницы
-      $effect(() => {
-        // Ждем, пока загрузится избранное
-        if (!favoriteServers.loaded || favoriteServers.empty || this.#server) return;
-
-        // Читаем зависимости через untrack, чтобы контролировать срабатывание
-        untrack(() => {
-          if (this.#selection) {
-            return;
-          }
-
-          if (favoriteServers.servers.length === 1) {
-            const server = favoriteServers.servers[0];
-            appNotifications.info('Установлен активный сервер: ' + server.name);
-            this.select(server);
-            return;
-          }
-
-          if (favoriteServers.servers.length > 1) {
-            appNotifications.warning('Не удалось определить активный сервер, в избранном больше одного сервера!');
-          }
-        });
+        if (favoriteServers.servers.length > 1) {
+          appNotifications.warning(
+              'Не удалось определить активный сервер, в избранном больше одного сервера!'
+          );
+        }
       });
     });
   }

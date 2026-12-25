@@ -1,11 +1,11 @@
-import { browser } from '$app/env';
-import { untrack } from 'svelte';
-import { SvelteSet } from 'svelte/reactivity';
-import { token } from '#api/token.svelte.js';
-import { favoritesApi } from '#api/favorites.api.js';
-import { buildUserFromToken } from '#util/user.mapper.js';
-import { appNotifications } from '#scripts/appNotifications.svelte.js';
-import { createLatest } from '#util/latest.util.js';
+import {SvelteSet} from 'svelte/reactivity';
+import {favoritesApi} from '#api/favorites.api.js';
+import {appNotifications} from '#scripts/appNotifications.svelte.js';
+import {currentUser} from "#scripts/user.svelte.js";
+import {EffectService} from "#scripts/serviceCoordinator.svelte.js";
+import {auth} from "#scripts/auth.svelte.js";
+import {createLatest} from '#util/latest.util.js';
+import {untrack} from 'svelte';
 
 /** Сколько строка ждёт отмены, прежде чем сервер уйдёт из избранного. */
 export const UNDO_DELAY = 5000;
@@ -20,7 +20,7 @@ const RETRY_DELAY_MAX = 30000;
  * (web-api мог перезапускаться: до прогрева он отвечает 503), иначе активный сервер не узнает данных. Удаление из списка отложенное: сервер ждёт {@link UNDO_DELAY},
  * его можно вернуть {@link undo}; запрос уходит по истечении задержки.
  */
-class FavoriteServers {
+class FavoriteServers extends EffectService {
   #servers = $state([]);
   #loading = $state(false);
   /** Список текущего пользователя загружен хотя бы раз. */
@@ -32,18 +32,12 @@ class FavoriteServers {
   #latest = createLatest();
   #retryTimer = null;
   #retryDelay = RETRY_DELAY_MIN;
-  #userId = $derived(buildUserFromToken(token.value)?.id ?? null);
 
-  constructor() {
-    if (!browser) {
-      return;
-    }
-    $effect.root(() => {
-      // Обновление токена того же пользователя список не перечитывает: следим за id
-      $effect(() => {
-        const userId = this.#userId;
-        untrack(() => this.#onUser(userId));
-      });
+  init() {
+    $effect(() => {
+      if (!auth.isAuthenticated) return;
+      const userId = currentUser.userId;
+      untrack(() => this.#onUser(userId));
     });
   }
 

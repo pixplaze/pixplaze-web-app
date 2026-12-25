@@ -1,53 +1,69 @@
-import {untrack} from 'svelte';
-import {token} from '#api/token.svelte.js';
-import {buildUserFromToken} from '#util/user.mapper.js';
-import {profilesApi} from '#api/profiles.api.js';
+import { browser } from '$app/env';
+import { token } from '#api/token.svelte.js';
+import { buildUserFromToken } from '#util/user.mapper.js';
+import { profilesApi } from '#api/profiles.api.js';
+import { auth } from '#scripts/auth.svelte.js';
 
-/**
- * Текущий пользователь, выведенный из access-токена: сразу после смены токена —
- * пользователь из токена, затем — дополненный профилем. Токен меняется из многих мест
- * (вход, refresh, device-flow, другая вкладка), поэтому модуль сам следит за ним эффектом.
- */
 class CurrentUser {
-  #value = $state(null);
+  #baseUser = $derived(buildUserFromToken(token.value));
+  #profileState = $state({ userId: null, data: null });
+  #pendingUserId = null;
+  #value = $derived.by(() => {
+    const base = this.#baseUser;
+    if (!base) return null;
 
-  constructor() {
-    $effect.root(() => {
-      $effect(() => this.#onToken(token.value));
-    });
-  }
+    if (this.#profileState.userId === base.id && this.#profileState.data) {
+      return { ...base, ...this.#profileState.data };
+    }
+
+    return base;
+  });
+
+  userId = $derived(auth.isAuthenticated ? this.#value?.id ?? null : null);
+  name = $derived(this.#value?.name || 'Профиль');
 
   /** Пользователь или null, если не авторизован. */
   get value() {
+    const base = this.#baseUser;
+
+    // Если токен валидный, а профиль для этого userId ещё не загружен — запускаем фоновую загрузку
+    if (browser && base && this.#profileState.userId !== base.id) {
+      queueMicrotask(() => this.#loadProfile(base.id));
+    }
+
     return this.#value;
   }
 
-  get name() {
-    return this.#value?.name || 'Профиль';
+  /** Принудительно обновить профиль (например, после редактирования настроек в профиле). */
+  async refresh() {
+    const userId = this.#baseUser?.id;
+    if (!userId) return;
+    await this.#loadProfile(userId, true);
   }
 
-  #onToken(accessToken) {
-    const base = buildUserFromToken(accessToken);
-    // Обновление токена того же пользователя — поля профиля оставляем до нового ответа
-    const previous = untrack(() => this.#value);
-    this.#value = base && previous?.id === base.id ? {...previous, ...base} : base;
-    if (!base) return;
+  async #loadProfile(userId, force = false) {
+    if (!force && (this.#profileState.userId === userId || this.#pendingUserId === userId)) {
+      return;
+    }
 
-    this.#withProfile(base).then((user) => {
-      // Ответ по устаревшему токену (выход, вход другим аккаунтом) отбрасываем
-      if (token.value === accessToken) {
-        this.#value = user;
-      }
-    });
-  }
-
-  /** Пользователь из токена, дополненный профилем; при ошибке — как был. */
-  async #withProfile(user) {
+    this.#pendingUserId = userId;
     try {
-      const {profile, ...extra} = await profilesApi.fetchById(user.id);
-      return {...user, ...profile, ...extra};
+      const { profile, ...extra } = await profilesApi.fetchById(userId);
+      // Сохраняем только если за время запроса пользователь не вышел и не сменил аккаунт
+      if (this.#baseUser?.id === userId) {
+        this.#profileState = {
+          userId,
+          data: { ...profile, ...extra }
+        };
+      }
     } catch {
-      return user;
+      if (this.#baseUser?.id === userId) {
+        this.#profileState = { userId, data: {} };
+      }
+    } finally {
+      if (this.#pendingUserId === userId) {
+        this.#pendingUserId = null;
+      }
     }
   }
 }

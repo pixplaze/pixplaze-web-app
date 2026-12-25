@@ -1,54 +1,52 @@
-import { browser } from '$app/env';
+import { browser } from '$app/environment';
+import { createSubscriber } from 'svelte/reactivity';
+import {read, remove, write} from "#util/localStorage.util.js";
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 
 /**
- * Хранилище access-токена: состояние + localStorage + синхронизация вкладок. Лежит в api/,
- * потому что его читает ApiClient (слой ниже областей); область auth им пользуется.
+ * Хранилище access-токена: состояние + localStorage + синхронизация вкладок.
  */
 class Token {
-  #value = $state('');
+  #value = $state(browser ? localStorage.getItem(ACCESS_TOKEN_KEY) || '' : '');
 
-  constructor() {
-    if (!browser) {
-      return;
-    }
-    this.#value = localStorage.getItem(ACCESS_TOKEN_KEY) || '';
+  #subscribeStorage = createSubscriber((update) => {
+    if (!browser) return;
 
-    // Вход/выход в другой вкладке: событие storage приходит только в остальные вкладки.
-    window.addEventListener('storage', (event) => {
+    const onTokenUpdated = (event) => {
       if (event.key === ACCESS_TOKEN_KEY || event.key === null) {
         this.#value = event.newValue || '';
+        update();
       }
-    });
-  }
+    };
+
+    window.addEventListener('storage', onTokenUpdated);
+    return () => window.removeEventListener('storage', onTokenUpdated);
+  });
 
   /**
    * Токен прямо из localStorage, без ожидания события `storage`: другая вкладка могла только что
    * его обновить. Нужен, чтобы не повторять refresh, который она уже сделала.
    */
   get stored() {
-    return browser ? localStorage.getItem(ACCESS_TOKEN_KEY) || '' : '';
+    return read(ACCESS_TOKEN_KEY, '');
   }
 
   /** Текущий токен или '' (реактивно). */
   get value() {
+    this.#subscribeStorage();
     return this.#value;
   }
 
   set(accessToken) {
-    if (!browser) {
-      return;
-    }
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    if (!browser) return;
+    write(ACCESS_TOKEN_KEY, accessToken);
     this.#value = accessToken;
   }
 
   clear() {
-    if (!browser) {
-      return;
-    }
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    if (!browser) return;
+    remove(ACCESS_TOKEN_KEY);
     this.#value = '';
   }
 }
