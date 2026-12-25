@@ -34,6 +34,10 @@ export class FriendsPanel {
     return friends.incoming;
   }
 
+  get incomingCount() {
+    return friends.count.incoming;
+  }
+
   get outgoing() {
     return friends.outgoing;
   }

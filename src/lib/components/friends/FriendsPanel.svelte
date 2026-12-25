@@ -11,6 +11,7 @@
   import OnlineIndicator from '#ui/indicators/OnlineIndicator.svelte';
   import ItemList from '#ui/lists/ItemList.svelte';
   import ItemListRow from '#ui/lists/ItemListRow.svelte';
+  import NumberIndicator from "#ui/indicators/NumberIndicator.svelte";
 
   /** Друзья профиля и их онлайн. */
   const {profileId} = $props();
@@ -80,7 +81,7 @@
 {/if}
 
 {#if panel.incoming.length}
-  <h3 class="friends-caption">Хотят дружить</h3>
+  <h3 class="friends-caption">Хотят дружить<NumberIndicator value={panel.incomingCount} classes="blinking"/></h3>
   {#each panel.incoming as friend (keyOf(friend))}
     <div class="friend">
       <PlayerRow name={friend.name} classes="">
@@ -158,6 +159,10 @@
   .friends-caption {
     margin: 0 0 calc(var(--ui-spacing) / 2);
     color: var(--color-text-primary);
+
+    display: flex;
+    align-items: center;
+    gap: 20px;
   }
 
   :global {
