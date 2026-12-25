@@ -12,7 +12,7 @@
 
 <div class="server-map" class:fullscreen>
   {#if loading}
-    <Art name="art-sheep-loading" width="256px" height="256px" contain><p>Загрузка...</p></Art>
+    <Art name="art-sheep-loading" width="256px" height="256px" contain fill><p>Загрузка...</p></Art>
   {/if}
   <iframe src={`${location.protocol}//${address}`}
           title="Server Map" onload={() => {loading = false}}>
