@@ -155,39 +155,50 @@ self.addEventListener('push', (event) => {
 });
 
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
+  // Оборачиваем close() — в Safari он может кидать ошибку, если кликнули слишком быстро
+  try {
+    event.notification.close();
+  } catch (e) {}
 
-  // Получаем целевой URL (если его нет, открываем корень сайта)
   const targetUrl = event.notification.data?.url
       ? sameOriginUrl(event.notification.data.url, self.registration.scope)
       : self.registration.scope;
 
   event.waitUntil((async () => {
-    // Ищем все открытые вкладки нашего сайта
     const windowClients = await self.clients.matchAll({
       type: 'window',
       includeUncontrolled: true
     });
 
+    // Ищем именно верхнеуровневую вкладку (исключаем возможные iframe)
+    const existingClient = windowClients.find(c => c.frameType === 'top-level') || windowClients[0];
 
-    const existingClient = windowClients[0];
-
-    if (existingClient) {
-      try {
-        // Пытаемся плавно перенаправить существующую вкладку
-        await existingClient.navigate(targetUrl);
-        await existingClient.focus();
-        return;
-      } catch (error) {
-        console.warn('Не удалось перенаправить существующую вкладку (SW не активен для нее). Открываем новую.', error);
-        // Если navigate() упал из-за несовпадения версий SW — просто открываем новое окно
-        await self.clients.openWindow(targetUrl);
-        return;
-      }
+    if (!existingClient) {
+      return self.clients.openWindow(targetUrl);
     }
 
-    // Если открытых вкладок не было — просто открываем новую
-    await self.clients.openWindow(targetUrl);
+    // 1. Пробуем мягкий переход средствами роутера приложения
+    existingClient.postMessage({
+      type: 'NAVIGATE_TO',
+      url: targetUrl
+    });
+
+    // 2. Если вкладка не контролируется SW или как запасной вариант — navigate()
+    try {
+      if (existingClient.url !== targetUrl) {
+        await existingClient.navigate(targetUrl);
+      }
+    } catch (navError) {
+      console.warn('[PUSH] navigate() failed:', navError);
+      return self.clients.openWindow(targetUrl);
+    }
+
+    // 3. focus() изолируем отдельно — его падение в Safari не должно ломать переход
+    try {
+      await existingClient.focus();
+    } catch (focusError) {
+      console.warn('[PUSH] focus() blocked by browser:', focusError);
+    }
   })());
 });
 
