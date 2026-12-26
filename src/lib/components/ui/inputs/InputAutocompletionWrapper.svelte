@@ -19,10 +19,10 @@
   {@render children({action: dropdown.trigger})}
   {#if isVisible}
     <div use:dropdown.menu class="dropdown-inner">
-      <ItemList>
+      <ItemList keyboard>
         {#each suggestions as suggestion}
-          <ItemListRow onselect={() => value = suggestion} classes={['dropdown-item']}>
-            <span class="suggestion">{suggestion}</span>
+          <ItemListRow onselect={() => value = suggestion} classes="dropdown-item suggestion">
+            {suggestion}
           </ItemListRow>
         {/each}
       </ItemList>
@@ -50,7 +50,7 @@
   }
 
   :global {
-    .suggestion {
+    .dropdown-item.suggestion {
       padding-left: var(--ui-padding);
       padding-right: var(--ui-padding);
       font-family: "Minecraft", "Montserrat", "sans-serif";
