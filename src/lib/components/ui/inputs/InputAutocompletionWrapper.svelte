@@ -18,7 +18,7 @@
 <div class="dropdown-container">
   {@render children({action: dropdown.trigger})}
   {#if isVisible}
-    <div use:dropdown.menu class="dropdown-inner">
+    <div use:dropdown.menu class="dropdown-inner scroll-hidden">
       <ItemList keyboard>
         {#each suggestions as suggestion}
           <ItemListRow onselect={() => value = suggestion} classes="dropdown-item suggestion">

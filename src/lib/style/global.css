@@ -74,6 +74,17 @@ h2 {
   border-radius: 3px;
 }
 
+.scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-hidden::-webkit-scrollbar-track {
+  display: none;
+}
+
+.scroll-hidden::-webkit-scrollbar-thumb {
+  display: none;
+}
 
 .pane {
   flex: 1 1 auto;
