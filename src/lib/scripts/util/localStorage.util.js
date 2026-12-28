@@ -57,7 +57,7 @@ export function write(key, value) {
   if (!browser) return;
 
   try {
-    const json = JSON.stringify(value);
+    const json = typeof value === 'string' ? value : JSON.stringify(value);
     localStorage.setItem(key, json);
   } catch (error) {
     console.error(`[Storage Error] Error on writing key "${key}":`, error);
