@@ -2,10 +2,11 @@ import {DeviceConsentFlow} from '#components/auth/DeviceConsent.svelte.js';
 import {parseImageBase64} from '#util/image.util.js';
 import {goto} from "$app/navigation";
 import {page} from "$app/state";
+import {auth} from "#scripts/auth.svelte.js";
 
 export class DeviceConsentPopover {
   #consent = $state(null);
-  #isFlowStarted = $derived(this.info && !this.isDecided);
+  #isFlowStarted = $derived(auth.isAuthenticated && this.info && !this.isDecided);
 
   icon = $derived(parseImageBase64(this.details?.skinHeadBase64 ?? this.details?.iconBase64 ?? null))
 
